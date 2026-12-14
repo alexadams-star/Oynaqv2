@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Quoridor · Koridor</title>
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--cell:#334155;--cell2:#293548;--text:#e2e8f0;--mute:#94a3b8;--blue:#3b82f6;--red:#ef4444;--wall:#f8d58a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(circle at 50% 0,#1e2a47,var(--bg) 60%) fixed var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:12px 16px 24px}
+main{width:100%;max-width:min(620px,max(330px,calc(100vh - 300px)));min-width:0;display:flex;flex-direction:column;gap:10px}
+@media(max-width:700px) and (orientation:portrait){main{max-width:560px}}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header a{color:var(--mute);text-decoration:none;font-size:13px}
+h1{font-size:20px;letter-spacing:.14em;text-transform:uppercase}
+button,select{font:inherit;color:var(--text);background:var(--panel);border:1px solid #475569;border-radius:10px;padding:9px 14px;cursor:pointer;transition:background .15s,transform .1s}
+button:hover{background:#334155}button:active{transform:scale(.96)}
+button:focus-visible,select:focus-visible,.cell.target:focus-visible{outline:3px solid #facc15;outline-offset:2px}
+.player{display:flex;align-items:center;gap:12px;background:var(--panel);border:2px solid transparent;border-radius:14px;padding:8px 14px;transition:border-color .25s,box-shadow .25s,opacity .25s;opacity:.6}
+.player.active{opacity:1;border-color:var(--c);box-shadow:0 0 18px -4px var(--c)}
+.dot{width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);flex:none}
+.who{flex:1;min-width:0;font-weight:700}
+.who small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.player.active .who small{color:var(--c);font-weight:700}
+.stock{display:flex;gap:3px;align-items:flex-end}
+.stock i{width:5px;height:22px;border-radius:3px;background:var(--c);transition:opacity .3s,transform .3s}
+.stock i.used{opacity:.15;transform:scaleY(.6)}
+.count{font-size:22px;font-weight:800;min-width:26px;text-align:right;font-variant-numeric:tabular-nums}
+#board{position:relative;width:100%;aspect-ratio:1;background:var(--panel);border-radius:16px;box-shadow:0 18px 40px #0008,inset 0 1px 0 #ffffff14;user-select:none;touch-action:manipulation}
+#frame{padding:10px;background:var(--panel);border-radius:20px}
+#board{box-shadow:none;border-radius:0}
+.cell,.piece,.wall{position:absolute}
+.cell{border-radius:18%;background:linear-gradient(160deg,var(--cell),var(--cell2));box-shadow:0 3px 0 #0f172a,inset 0 1px 0 #ffffff1a;border:0;padding:0}
+.cell.goal0{background:linear-gradient(160deg,#3b82f64d,#3b82f62b)}
+.cell.goal1{background:linear-gradient(160deg,#ef44444d,#ef44442b)}
+.cell.target{cursor:pointer;box-shadow:0 3px 0 #0f172a,inset 0 0 0 2px var(--turn),0 0 12px -2px var(--turn)}
+.cell.target::after{content:"";position:absolute;inset:36%;border-radius:50%;background:var(--turn);animation:pulse 1.2s ease-in-out infinite}
+.cell.target:hover{filter:brightness(1.4)}
+.cell.last{outline:1px dashed #cbd5e188;outline-offset:-5px}
+.piece{border-radius:50%;pointer-events:none;background:radial-gradient(circle at 35% 30%,#fff9,var(--c) 45%);box-shadow:0 0 16px var(--c),0 4px 6px #0009;transition:left .35s cubic-bezier(.3,1.3,.5,1),top .35s cubic-bezier(.3,1.3,.5,1);z-index:3}
+.wall{border-radius:99px;pointer-events:none;background:var(--wall);box-shadow:0 0 8px #f8d58a88,0 3px 5px #000a;z-index:2}
+.wall.by0{background:#93c5fd;box-shadow:0 0 10px var(--blue),0 3px 5px #000a}
+.wall.by1{background:#fca5a5;box-shadow:0 0 10px var(--red),0 3px 5px #000a}
+.wall.new{animation:drop .4s cubic-bezier(.2,1.6,.4,1)}
+.wall.ghost{opacity:.5;z-index:4}
+.wall.ghost.bad{background:repeating-linear-gradient(45deg,#ef4444,#ef4444 6px,#7f1d1d 6px,#7f1d1d 12px);opacity:.75;box-shadow:none}
+.wall.bad::after{content:"✕";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font:900 16px/22px system-ui;width:22px;height:22px;border-radius:50%;background:#dc2626;text-align:center}
+@keyframes pulse{50%{transform:scale(1.35);opacity:.55}}
+@keyframes drop{from{transform:scale(1.5);opacity:0}}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools>*{flex:1 1 140px}
+#confirm{background:#166534;border-color:#22c55e}
+[hidden]{display:none!important}
+body.online #mode,body.online header a,body.online #restart{display:none}
+.hint{color:var(--mute);font-size:12.5px;text-align:center}
+#toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-160%);width:max-content;max-width:calc(100vw - 32px);background:#450a0a;border:1px solid var(--red);box-shadow:0 0 24px -6px var(--red);border-radius:12px;padding:11px 18px;font-weight:700;transition:transform .3s,visibility .3s;visibility:hidden;z-index:20;text-align:center}
+#toast.show{transform:translate(-50%,0);visibility:visible}
+dialog{margin:auto;background:var(--panel);color:var(--text);border:2px solid var(--c);border-radius:20px;padding:28px 32px;text-align:center;box-shadow:0 0 50px -8px var(--c);max-width:calc(100vw - 32px);animation:drop .4s}
+dialog::backdrop{background:#020617b3;backdrop-filter:blur(3px)}
+dialog h2{color:var(--c);font-size:26px;margin:6px 0}
+dialog .cup{font-size:54px}
+dialog .tools{margin-top:18px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="/fx.css">
+<style>
+.player.active{animation:qglow 1.6s ease-in-out infinite alternate}@keyframes qglow{to{box-shadow:0 0 28px -2px var(--c)}}
+h1{background:linear-gradient(100deg,#fff,#7dd3fc,#f9a8d4,#fff);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleShine 7s linear infinite}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><a href="/">← Ana sayfa</a><h1>Quoridor</h1></div>
+    <select id="mode" aria-label="Oyun modu">
+      <option value="pvp">👥 2 Kişilik</option>
+      <option value="easy">🤖 Bot · Kolay</option>
+      <option value="medium">🧠 Bot · Orta</option>
+    </select>
+  </header>
+
+  <div class="player" id="p1" style="--c:var(--red)"></div>
+  <div id="frame"><div id="board" aria-label="Quoridor tahtası"></div></div>
+  <div class="player" id="p0" style="--c:var(--blue)"></div>
+
+  <div class="tools">
+    <button id="rotate">↔ Duvar Yönü: Yatay</button>
+    <button id="confirm" hidden>✓ Duvarı Yerleştir</button>
+    <button id="restart">⟳ Yeniden Başlat</button>
+    <button id="toRoom" hidden>↩ Oyunu Bitir, Odaya Dön</button>
+    <button id="leave" hidden>✕ Odadan Ayrıl</button>
+  </div>
+  <p class="hint">Parlayan kareye tıkla: ilerle · Kare aralarına gel: duvar koy · Sağ tık veya R: yön değiştir<br>Dokunmatikte duvar için aynı yere iki kez dokun.</p>
+</main>
+<div id="toast" role="alert"></div>
+<dialog id="win">
+  <div class="cup">🏆</div>
+  <h2 id="winTitle"></h2>
+  <p id="winText"></p>
+  <div class="tools"><button id="again">Tekrar Oyna</button><button id="close">Tahtayı İncele</button></div>
+</dialog>
+
+<script src="quoridor-engine.js"></script>
+
+<script>
+(() => {
+  const GAP = 0.24, UNIT = 1 + GAP, SIZE = 9 + 8 * GAP;
+  const pct = v => (v / SIZE * 100) + '%';
+  const $ = id => document.getElementById(id);
+  const board = $('board'), dialog = $('win');
+  const NAMES = ['Mavi', 'Kırmızı'], COLORS = ['var(--blue)', 'var(--red)'];
+  const MSG = { path: 'Rakibin yolunu tamamen kapatamazsın!', overlap: 'Duvarlar üst üste binemez veya kesişemez.', none: 'Duvar hakkın kalmadı.' };
+  let state, orient = 'h', hover = null, pending = null, mode = 'pvp', botTimer = null, history = [], toastTimer = null;
+  // Online oda modu: sayfa ana sitede çerçeve (iframe) içinde açılır; durum sunucudan gelir.
+  const online = parent !== window && new URLSearchParams(location.search).has('online');
+  let room = null, sent = false, shownWin = 0;
+  const post = msg => parent.postMessage(msg, location.origin);
+
+  const place = (el, x, y, w, h) => Object.assign(el.style, { left: pct(x), top: pct(y), width: pct(w), height: pct(h) });
+  const div = (cls, parent = board) => { const el = document.createElement('div'); el.className = cls; parent.appendChild(el); return el; };
+  const wallRect = (el, o, r, c) => o === 'h'
+    ? place(el, c * UNIT + .04, r * UNIT + 1 + .02, 2 + GAP - .08, GAP - .04)
+    : place(el, c * UNIT + 1 + .02, r * UNIT + .04, GAP - .04, 2 + GAP - .08);
+
+  const cells = [];
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    const el = document.createElement('button');
+    el.type = 'button'; el.dataset.r = r; el.dataset.c = c;
+    el.setAttribute('aria-label', `Satır ${r + 1}, sütun ${c + 1}`);
+    place(el, c * UNIT, r * UNIT, 1, 1); board.appendChild(el); cells.push(el);
+  }
+  const wallLayer = div(''), ghost = div('wall ghost');
+  const pieces = [0, 1].map(p => { const el = div('piece'); el.style.setProperty('--c', COLORS[p]); return el; });
+  const stocks = [0, 1].map(p => {
+    $('p' + p).innerHTML = `<span class="dot"></span><div class="who"><span></span><small></small></div><div class="stock" aria-hidden="true">${'<i></i>'.repeat(Q.WALLS)}</div><span class="count"></span>`;
+    const q = s => $('p' + p).querySelector(s);
+    return { name: q('.who span'), status: q('small'), bars: $('p' + p).querySelectorAll('i'), count: q('.count') };
+  });
+
+  const botTurn = () => mode !== 'pvp' && state.turn === 1 && state.winner === null;
+  const humanTurn = () => !botTurn() && state.winner === null && (!online || !!room && !sent && state.turn === room.seat);
+  const name = p => online ? (room?.names[p] || NAMES[p]) : mode !== 'pvp' && p === 1 ? 'Bot' : NAMES[p];
+
+  function toast(text) {
+    const t = $('toast'); t.textContent = text; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function render() {
+    const targets = humanTurn() ? Q.pawnMoves(state).map(m => m.join()) : [];
+    document.body.style.setProperty('--turn', COLORS[state.turn]);
+    for (const el of cells) {
+      const r = +el.dataset.r, c = +el.dataset.c, can = targets.includes(r + ',' + c);
+      el.className = 'cell' + (r === 0 ? ' goal0' : r === 8 ? ' goal1' : '') + (can ? ' target' : '') +
+        (state.last?.from && state.last.from[0] === r && state.last.from[1] === c ? ' last' : '');
+      el.tabIndex = can ? 0 : -1;
+    }
+    pieces.forEach((el, p) => { const [r, c] = state.pawns[p]; place(el, c * UNIT + .14, r * UNIT + .14, .72, .72); });
+    for (const el of [...wallLayer.children]) if (state.walls[el.dataset.k] === undefined) el.remove();
+    for (const [key, p] of Object.entries(state.walls)) {
+      if (wallLayer.querySelector(`[data-k="${key}"]`)) continue;
+      const [o, r, c] = key.split(':'), el = div(`wall new by${p}`, wallLayer);
+      el.dataset.k = key; wallRect(el, o, +r, +c);
+    }
+    stocks.forEach((s, p) => {
+      s.name.textContent = name(p) + (online ? (room?.seat === p ? ' (Sen)' : '') : mode !== 'pvp' && p === 0 ? ' (Sen)' : '');
+      s.status.textContent = state.winner === p ? 'Kazandı!' : state.winner !== null ? '' : state.turn === p ? (botTurn() ? 'Düşünüyor…' : online && room?.seat !== p ? '▶ Sırası' : '▶ Sıra sende') : `Kalan duvar: ${state.left[p]}`;
+      if (online && room && !room.on[p]) s.status.textContent = '⚠ Bağlantısı koptu';
+      s.bars.forEach((b, i) => b.classList.toggle('used', i >= state.left[p]));
+      s.count.textContent = state.left[p];
+      $('p' + p).classList.toggle('active', state.turn === p && state.winner === null || state.winner === p);
+    });
+    drawGhost();
+  }
+
+  function drawGhost() {
+    const w = humanTurn() && (pending || hover);
+    ghost.hidden = !w;
+    $('confirm').hidden = !(humanTurn() && pending);
+    if (!w) return;
+    const err = Q.wallError(state, orient, w.r, w.c);
+    ghost.className = `wall ghost by${state.turn}` + (err ? ' bad' : '');
+    wallRect(ghost, orient, w.r, w.c);
+  }
+
+  function act(action) {
+    if (online) {
+      sent = true; hover = pending = null; post({ quoAct: action }); render(); return true;
+    }
+    if (!Q.apply(state, action)) return false;
+    hover = pending = null;
+    if (action.m && mode !== 'pvp' && state.turn !== 1) history = [...history, action.m.join()].slice(-8);
+    render();
+    if (state.winner !== null) setTimeout(showWin, 450, state);
+    else scheduleBot();
+    return true;
+  }
+
+  function scheduleBot() {
+    clearTimeout(botTimer);
+    if (!botTurn()) return;
+    botTimer = setTimeout(() => {
+      const a = Q.botAction(state, mode, history);
+      if (a) act(a);
+    }, 550);
+  }
+
+  function tryWall(w) {
+    const err = Q.wallError(state, orient, w.r, w.c);
+    if (err) { toast(MSG[err]); return; }
+    act({ w: [orient, w.r, w.c] });
+  }
+
+  function showWin(game) {
+    if (game !== state) return; // bu arada yeniden başlatıldı
+    if (window.FX) FX.confetti({ count: 180 });
+    const p = state.winner, lost = online ? room.seat === 1 - p : mode !== 'pvp' && p === 1;
+    dialog.style.setProperty('--c', COLORS[p]);
+    dialog.querySelector('.cup').textContent = lost && !online ? '🤖' : '🏆';
+    $('winTitle').textContent = online ? (room.seat === p ? 'Tebrikler, kazandın!' : `${name(p)} kazandı!`)
+      : lost ? 'Bot kazandı!' : mode === 'pvp' ? `${NAMES[p]} kazandı!` : 'Tebrikler, kazandın!';
+    $('again').hidden = online && !room.canAgain;
+    $('winText').textContent = `Kullanılan duvar: ${name(0)} ${Q.WALLS - state.left[0]} · ${name(1)} ${Q.WALLS - state.left[1]}`;
+    dialog.showModal();
+  }
+
+  // İmlecin konumu: kare içi → null, kanal → en yakın duvar yuvası.
+  function slotAt(e) {
+    const box = board.getBoundingClientRect();
+    const x = (e.clientX - box.left) / box.width * SIZE, y = (e.clientY - box.top) / box.height * SIZE;
+    const gapDist = v => { const i = Math.min(7, Math.max(0, Math.round((v - 1 - GAP / 2) / UNIT))); return Math.abs(v - (i * UNIT + 1 + GAP / 2)); };
+    const tol = e.pointerType === 'mouse' ? GAP / 2 + .06 : .3;
+    const nearest = v => Math.min(7, Math.max(0, Math.round((v - 1 - GAP / 2) / UNIT)));
+    if (Math.min(gapDist(x), gapDist(y)) > tol) return null;
+    return { r: nearest(y), c: nearest(x) };
+  }
+
+  let pointerType = 'mouse';
+  board.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || !humanTurn()) return;
+    hover = slotAt(e); drawGhost();
+  });
+  board.addEventListener('pointerleave', () => { hover = null; drawGhost(); });
+  board.addEventListener('pointerdown', e => { pointerType = e.pointerType || 'mouse'; });
+  board.addEventListener('click', e => {
+    if (!humanTurn()) return;
+    const cell = e.target.closest('.cell'), isTarget = cell?.classList.contains('target');
+    if (e.detail === 0) { if (isTarget) act({ m: [+cell.dataset.r, +cell.dataset.c] }); return; } // klavye
+    const slot = slotAt({ clientX: e.clientX, clientY: e.clientY, pointerType });
+    // Dokunmatikte geçerli karenin içine yakın dokunuş, duvardan önce hamle sayılır.
+    let moveFirst = !slot;
+    if (slot && isTarget && pointerType !== 'mouse') {
+      const b = cell.getBoundingClientRect(), edge = b.width * .2;
+      moveFirst = e.clientX > b.left + edge && e.clientX < b.right - edge && e.clientY > b.top + edge && e.clientY < b.bottom - edge;
+    }
+    if (moveFirst) {
+      pending = null;
+      if (isTarget) act({ m: [+cell.dataset.r, +cell.dataset.c] }); else drawGhost();
+    } else if (pointerType === 'mouse') tryWall(slot);
+    else if (pending && pending.r === slot.r && pending.c === slot.c) tryWall(slot);
+    else {
+      pending = slot; drawGhost();
+      const err = Q.wallError(state, orient, slot.r, slot.c);
+      if (err) toast(MSG[err]);
+    }
+  });
+
+  function rotate() {
+    orient = orient === 'h' ? 'v' : 'h';
+    $('rotate').textContent = orient === 'h' ? '↔ Duvar Yönü: Yatay' : '↕ Duvar Yönü: Dikey';
+    drawGhost();
+  }
+  function restart() {
+    clearTimeout(botTimer);
+    state = Q.create(); hover = pending = null; history = [];
+    wallLayer.textContent = '';
+    if (dialog.open) dialog.close();
+    render();
+  }
+  $('rotate').onclick = rotate;
+  $('confirm').onclick = () => pending && tryWall(pending);
+  $('restart').onclick = restart;
+  $('again').onclick = () => online ? (dialog.close(), post({ quoCmd: 'again' })) : restart();
+  $('close').onclick = () => dialog.close();
+  $('mode').onchange = e => { mode = e.target.value; restart(); };
+  board.addEventListener('contextmenu', e => { e.preventDefault(); if (pointerType === 'mouse') rotate(); });
+  addEventListener('keydown', e => { if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) rotate(); });
+  restart();
+
+  if (online) {
+    document.body.classList.add('online');
+    state.turn = 0; render();
+    $('toRoom').onclick = () => { if (state.winner !== null || confirm('Oyun bitirilip odaya dönülsün mü?')) post({ quoCmd: 'lobby' }); };
+    $('leave').onclick = () => { if (confirm('Odadan ayrılmak istiyor musun?')) post({ quoCmd: 'leave' }); };
+    addEventListener('message', e => {
+      if (e.source !== parent || e.origin !== location.origin || !e.data?.quo) return;
+      const next = e.data.quo, fresh = !room || room.gameNo !== next.gameNo || room.state.no !== next.state.no;
+      room = next; state = next.state; sent = false;
+      if (fresh) hover = pending = null;
+      if (state.winner === null && dialog.open) dialog.close();
+      $('toRoom').hidden = !next.host; $('leave').hidden = false;
+      render();
+      if (state.winner !== null && shownWin !== next.gameNo) { shownWin = next.gameNo; setTimeout(showWin, 450, state); }
+    });
+    post({ quoCmd: 'ready' });
+  }
+})();
+</script>
+<script src="/fx.js"></script>
+</body>
+</html>

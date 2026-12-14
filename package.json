@@ -1,0 +1,19 @@
+{
+  "name": "oynaq",
+  "version": "5.0.0",
+  "private": true,
+  "description": "Çok oyunculu parti oyunları + Quoridor; tek başına bot modu ve görsel efektler",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/tabu-test.js && node test/solo-bots-test.js && node test/career-test.js && node test/film-tv-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.7.5"
+  }
+}
