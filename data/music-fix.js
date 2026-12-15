@@ -69,11 +69,19 @@ Haluk Levent|Elfida;Yollarda;Anlasana
 Sertab Erener|Sakin Ol;Lal
 Teoman|Senden Önce Senden Sonra
 mor ve ötesi|Sevda Çiçeği`;
+// Yabancı şarkılar: yalnızca çok popüler olanlar (data/song-wave.js içindeki kısa "EN" listesi) kalır.
+// Diğer dosyalardan (music-expansion, content-additions, mega-songs ...) gelen tüm yabancı kayıtlar elenir.
+const FOREIGN = new Set(['eminem','drake','kendrick lamar','post malone','the weeknd','dua lipa','ariana grande','taylor swift','billie eilish','coldplay','linkin park','imagine dragons','queen','abba','michael jackson','rihanna','lady gaga','sia','adele','bruno mars','harry styles','justin bieber','shakira','avicii','calvin harris','daft punk','tame impala','lana del rey','sabrina carpenter','olivia rodrigo','chappell roan','bts','blackpink','onerepublic','the killers','the beatles','pink floyd','metallica','foo fighters','the cranberries','amy winehouse','guns n roses',"guns n' roses",'guns n’ roses','elton john','madonna','celine dion','luis fonsi','daddy yankee','bad bunny','miley cyrus','lorde','katy perry','nicki minaj','lizzo','ed sheeran','maroon 5','nirvana','eagles','oasis','a-ha','ac/dc','britney spears','aerosmith','radiohead','the white stripes','mark ronson','pharrell williams','charli xcx','doja cat','sza','beyoncé','selena gomez','charlie puth','shawn mendes','camila cabello','led zeppelin','the rolling stones','david bowie','elvis presley','frank sinatra','louis armstrong','nina simone','u2','bon jovi','green day','pearl jam','alice in chains','stone temple pilots','soundgarden','red hot chili peppers','dire straits','the police','phil collins','fleetwood mac']);
+const TURKISH_FORCE = new Set(['mfö']);
+const fold = s => String(s).replace(/’/g, "'").trim().toLowerCase(); // 'I' → 'i' (Türkçe 'ı' değil)
+const isForeign = m => !TURKISH_FORCE.has(fold(m.artist)) && (m.lang !== 'tr' || FOREIGN.has(fold(m.artist)));
+const keepForeign = require('./song-wave').filter(m => m.lang === 'en');
 const drop = new Set([...list(WRONG), ...list(OBSCURE)].map(([a, t]) => low(t) + '|' + low(a)));
 module.exports = all => {
   const seen = new Set();
   const added = list(ADD).map(([artist, title], i) => ({ id: `m_fix_${i + 1}`, title, artist, lang: 'tr', genres: ['Türkçe Pop', 'Karışık'], year: 0, d: ['easy','medium','hard'][i % 3], pop: 'high' }));
-  return [...all, ...added].map(m => {
+  const turkish = all.filter(m => !isForeign(m)).map(m => TURKISH_FORCE.has(fold(m.artist)) ? { ...m, lang: 'tr', genres: ['Rock', 'Türkçe Rock', 'Türkçe'] } : m);
+  return [...turkish, ...keepForeign, ...added].map(m => {
     const a = String(m.artist).trim(), t = String(m.title).trim();
     return { ...m, artist: ARTIST[low(a)] || a, title: TITLE[low(t)] || t };
   }).filter(m => {
