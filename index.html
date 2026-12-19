@@ -257,6 +257,79 @@ button.x{background:#2b2354;box-shadow:none;border:1px solid rgba(167,139,250,.1
 @media(max-width:420px){.grid{grid-template-columns:1fr}.gc{padding:14px}.gc-desc{min-height:0}}
 @media(min-width:900px){#app{max-width:760px}.grid{grid-template-columns:repeat(3,1fr)}}
 
+
+
+/* Anasayfa yenilemesi */
+.hero{position:relative}
+.hero:before{content:"";position:absolute;left:50%;top:-10px;width:340px;height:240px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(168,85,247,.45),rgba(236,72,153,.18) 55%,transparent);filter:blur(18px);z-index:-1;pointer-events:none}
+.mq{overflow:hidden;margin:4px -12px 12px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+.mq-t{display:flex;width:max-content;animation:mqmove 60s linear infinite}
+.mq:hover .mq-t{animation-play-state:paused}
+.mq-i{position:relative;flex:none;width:136px;height:82px;margin-right:10px;border-radius:15px;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12)}
+.mq-i .ga{display:block;width:100%;height:100%}
+.mq-i b{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 5px;font-size:11px;text-align:center;font-weight:800;background:linear-gradient(transparent,rgba(10,6,24,.88))}
+@keyframes mqmove{to{transform:translateX(-50%)}}
+.card.pf{position:relative;border:1.5px solid rgba(168,85,247,.4);background:linear-gradient(160deg,rgba(139,92,246,.16),var(--card) 55%);box-shadow:0 14px 34px rgba(0,0,0,.3)}
+.pf-top{display:flex;align-items:flex-end;gap:14px;margin-bottom:6px}
+.pf-av{flex:none;display:grid;place-items:center;width:76px;height:76px;border-radius:24px;font-size:42px;background:radial-gradient(circle at 30% 25%,#a78bfa,#4c1d95 75%);box-shadow:0 0 0 3px rgba(245,158,11,.55),0 12px 26px rgba(139,92,246,.5);animation:float 4s ease-in-out infinite}
+.pf-in{flex:1;min-width:0}.pf-in label,.pf-lb{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#c4b5fd;margin-bottom:5px}
+.pf-in input{margin:0}.pf-lb{margin-top:14px}
+.av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:8px;margin:4px 0 14px}
+.av-grid .chip.av{display:grid;place-items:center;height:50px;min-width:0;padding:0;font-size:26px;border-radius:15px;background:#17112f}
+.av-grid .chip.av:hover{transform:translateY(-2px) scale(1.06)}
+.av-grid .chip.av.on{background:linear-gradient(135deg,rgba(245,158,11,.35),rgba(236,72,153,.2));border-color:var(--o);transform:scale(1.1)}
+.pf-go{font-size:17px;letter-spacing:.04em}
+.or-div{display:flex;align-items:center;gap:12px;margin:2px 6px;color:var(--mu);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.12em}
+.or-div:before,.or-div:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(167,139,250,.5),transparent)}
+.jn-card{border:1.5px dashed rgba(167,139,250,.45);background:linear-gradient(160deg,rgba(59,130,246,.1),var(--card) 60%)}
+.jn-h{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.jn-h>span{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;font-size:22px;background:linear-gradient(135deg,#6366f1,#3b82f6);box-shadow:0 6px 14px rgba(59,130,246,.4)}
+.jn-h b{display:block;font-size:16px}.jn-h small{color:var(--mu);font-size:12.5px}
+.jn-card #cd{font-size:22px;font-weight:900;border-color:rgba(167,139,250,.5)}
+.sw-card{padding:12px 14px}
+#app .card button.sw-row{display:flex;align-items:center;gap:12px;width:100%;min-height:0;padding:4px 0;background:none;box-shadow:none;text-align:left;border-radius:12px}
+.sw-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;font-size:21px;background:rgba(255,255,255,.07)}
+.sw-tx{flex:1;min-width:0}.sw-tx b{display:block;font-size:15px}.sw-tx small{color:var(--mu);font-size:12px;font-weight:600}
+.sw{position:relative;flex:none;width:50px;height:28px;border-radius:999px;background:#2a2250;border:1.5px solid var(--line);transition:background .2s}
+.sw i{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#cbd5e1;transition:transform .2s,background .2s}
+.sw-row.on .sw{background:linear-gradient(90deg,#f59e0b,#fb923c);border-color:var(--o)}
+.sw-row.on .sw i{transform:translateX(22px);background:#fff}
+.sw-card .mu{margin-top:8px;font-size:12.5px}
+.section-title h2{position:relative;padding-left:14px}
+.section-title h2:before{content:"";position:absolute;left:0;top:12%;bottom:12%;width:5px;border-radius:4px;background:linear-gradient(var(--o),#ec4899)}
+button.startbar{animation:sbglow 2.6s ease-in-out infinite}
+@keyframes sbglow{0%,100%{box-shadow:0 7px 18px #0007,0 0 0 0 rgba(255,184,60,.0)}50%{box-shadow:0 7px 18px #0007,0 0 22px 4px rgba(255,184,60,.35)}}
+@media(prefers-reduced-motion:reduce){.mq-t,.pf-av,button.startbar{animation:none}}
+/* Kategori / sanatçı / seri seçicileri */
+.mh{display:flex;align-items:center;gap:12px;margin:-15px -15px 12px;padding:0 14px 0 0;border-radius:20px 20px 0 0;overflow:hidden;background:linear-gradient(90deg,rgba(139,92,246,.18),transparent)}
+.mh-art{flex:none;width:96px;height:64px}.mh-art .ga{display:block;width:100%;height:100%}
+.mh-tx{flex:1;min-width:0}.mh-tx h2{margin:0;font-size:17px}.mh-tx small{color:var(--mu);font-size:12px}
+.mh-n{flex:none;font-size:11.5px;font-weight:800;color:#fde68a;background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.4);border-radius:999px;padding:3px 9px}
+.mt-label{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#c4b5fd}
+.mt-label span{text-transform:none;letter-spacing:0;color:#fde68a}
+.mt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.ac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:10px 6px;max-height:360px;overflow-y:auto;padding:4px 2px}
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.mt,.ac,.sc{position:relative;width:auto;min-height:0;margin:0;padding:0;background:#17112f;color:var(--tx,#fff);text-align:left;transition:transform .15s,box-shadow .2s,border-color .2s}
+.mt{border:2px solid transparent;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.mt-art{display:block;position:relative;height:56px}.mt-art .ta{display:block;width:100%;height:100%}
+.mt b{display:block;padding:6px 7px 7px;font-size:12px;line-height:1.2;font-weight:800;text-align:center}
+.mt:hover,.sc:hover{transform:translateY(-2px)}
+.mt.on{border-color:var(--o);box-shadow:0 0 0 2px rgba(245,158,11,.25),0 8px 18px rgba(245,158,11,.18)}
+.mt-ck{display:none;position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:50%;background:var(--o);color:#1a1033;font:900 12px/20px system-ui;text-align:center;font-style:normal;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.on>.mt-ck,.on .mt-ck{display:block}
+.ac{background:transparent;border:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:2px}
+.ac-av{position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;font-size:19px;font-weight:900;color:#fff;border:3px solid transparent;box-shadow:0 4px 12px rgba(0,0,0,.35);transition:transform .15s}
+.ac:hover .ac-av{transform:scale(1.07)}
+.ac.on .ac-av{border-color:var(--o);box-shadow:0 0 0 3px rgba(245,158,11,.3)}
+.ac .mt-ck{right:-4px;top:-4px}
+.ac b{font-size:11.5px;line-height:1.15;text-align:center;font-weight:700;color:#e2dcf7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
+.sc{display:flex;align-items:center;gap:9px;border:2px solid transparent;border-radius:14px;padding:8px 9px;background:linear-gradient(135deg,color-mix(in srgb,var(--c1) 38%,#17112f),color-mix(in srgb,var(--c2) 30%,#120d28))}
+.sc-in{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;font-weight:900;font-size:14px;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.sc b{font-size:12.5px;line-height:1.2;font-weight:800;padding-right:14px}
+.sc.on{border-color:var(--o);box-shadow:0 0 0 2px rgba(245,158,11,.25)}
+.sc .mt-ck{top:6px;right:6px}
+@media(prefers-reduced-motion:reduce){.mt,.sc,.ac-av{transition:none}}
 /* Oyun kapak görselleri */
 .gc{padding-top:0}
 .gc-cover{position:relative;margin:0 -13px 0;height:116px;overflow:hidden;border-radius:16px 16px 0 0}
@@ -1088,6 +1161,24 @@ function gameCardsHTML(pick, ro = false) {
   ${nav}${sections}`;
 }
 
+/* ---- Kategori / sanatçı / seri karoları ---- */
+const MUSIC_CAT_ART = { 'Türkçe Pop': 'note', 'Yabancı Pop': 'star', 'Türkçe Rap': 'mic', 'Yabancı Rap': 'mic', 'Rock': 'bolt', 'Alternatif': 'wave', 'Arabesk': 'moon', 'Türkçe Slow': 'heart', 'Yabancı Slow': 'heart', "2000'ler": 'stopwatch', "2010'lar": 'phones', '2020 ve sonrası': 'star', 'Film müzikleri': 'clap', 'Dizi müzikleri': 'strip', 'Oyun müzikleri': 'dice', 'Karışık': 'globe' };
+const FILM_CAT_ART = { 'Hollywood': 'star', 'Türk Sineması': 'clap', 'Marvel': 'shield', 'DC': 'bolt', 'Animasyon': 'toy', 'Disney': 'star', 'Pixar': 'bulb', 'Harry Potter': 'bolt', 'Bilim Kurgu': 'globe', 'Aksiyon': 'target', 'Komedi': 'smile', 'Korku': 'ghost', 'Gerilim': 'eye', 'Fantastik': 'moon', 'Dram': 'mask', 'Romantik': 'heart', 'Macera': 'flag', 'Suç ve Polisiye': 'magnify', 'Eski Klasikler': 'strip', 'Yeni Filmler': 'star', 'Tüm Zamanların Popüler Filmleri': 'trophy' };
+function catTile(label, on, field, key, max, motif) {
+  return `<button type="button" class="mt ${on ? 'on' : ''}" data-v="${esc(label)}" onclick="toggleChip(this,'${field}','${key}',${max})"><span class="mt-art">${window.tileArt ? tileArt(label, motif || 'star') : ''}<i class="mt-ck">✓</i></span><b>${esc(label)}</b></button>`;
+}
+function artistCard(name, on) {
+  const n = name.trim(), [c1, c2] = window.artColors ? artColors(n) : ['#8b5cf6', '#ec4899'];
+  return `<button type="button" class="ac ${on ? 'on' : ''}" data-v="${esc(name)}" onclick="toggleChip(this,'musicFilter','artists',80)"><span class="ac-av" style="background:linear-gradient(135deg,${c1},${c2})">${esc(window.artInitials ? artInitials(n) : n[0])}<i class="mt-ck">✓</i></span><b>${esc(n)}</b></button>`;
+}
+function seriesCard(name, on) {
+  const [c1, c2] = window.artColors ? artColors(name) : ['#8b5cf6', '#ec4899'];
+  return `<button type="button" class="sc ${on ? 'on' : ''}" data-v="${esc(name)}" onclick="toggleChip(this,'filmFilter','series',15)" style="--c1:${c1};--c2:${c2}"><span class="sc-in">${esc(window.artInitials ? artInitials(name) : name[0])}</span><b>${esc(name)}</b><i class="mt-ck">✓</i></button>`;
+}
+function mediaHead(game, title, sub, count) {
+  return `<div class="mh"><div class="mh-art">${window.gameArt ? gameArt(game) : ''}</div><div class="mh-tx"><h2>${title}</h2><small>${sub}</small></div><span class="mh-n">${count} seçili</span></div>`;
+}
+
 function mediaFiltersHTML() {
   const showSong = cfg.game === 'song' || (cfg.mixMode && cfg.mixGames.includes('song'));
   const showFilm = cfg.game === 'film' || (cfg.mixMode && cfg.mixGames.includes('film'));
@@ -1099,15 +1190,16 @@ function mediaFiltersHTML() {
     const allArt = [...(catalog.artistsTr || []), ...(catalog.artistsEn || [])]
       .filter(a => !cfg.artistSearch.trim() || a.toLowerCase().includes(cfg.artistSearch.trim().toLowerCase()));
     out += `<div class="card">
-      <h2>🎵 Şarkıyı İlk Sen Bil! – Filtreler</h2>
+      ${mediaHead('song', '🎵 Şarkı Filtreleri', 'Dönem, tür ve sanatçıya göre daralt', mf.categories.length + mf.artists.length)}
       <div class="row">
         <button type="button" class="sm x" onclick="cfg.musicFilter.categories=[...catalog.musicCategories];draw()">Tümünü Seç</button>
         <button type="button" class="sm x" onclick="cfg.musicFilter.categories=[];cfg.musicFilter.artists=[];draw()">Seçimi Temizle</button>
       </div>
-      <div class="mu">Kategoriler / Dönemler (${mf.categories.length} seçili)</div>
-      <div class="chips">${(catalog.musicCategories || []).map(c => `<button type="button" class="chip ${mf.categories.includes(c) ? 'on' : ''}" data-v="${esc(c)}" onclick="toggleChip(this,'musicFilter','categories',60)">${esc(c)}</button>`).join('')}</div>
-      <input id="artSearch" placeholder="Sanatçı ara..." value="${esc(cfg.artistSearch)}" oninput="cfg.artistSearch=this.value;draw()">
-      <div class="chips">${allArt.slice(0, 80).map(a => `<button type="button" class="chip ${mf.artists.includes(a) ? 'on' : ''}" data-v="${esc(a)}" onclick="toggleChip(this,'musicFilter','artists',80)">${esc(a)}</button>`).join('')}</div>
+      <div class="mt-label">Kategoriler / Dönemler <span>${mf.categories.length} seçili</span></div>
+      <div class="mt-grid">${(catalog.musicCategories || []).map(c => catTile(c, mf.categories.includes(c), 'musicFilter', 'categories', 60, MUSIC_CAT_ART[c])).join('')}</div>
+      <div class="mt-label">Sanatçılar <span>${mf.artists.length} seçili</span></div>
+      <div class="search-wrap"><span>🔍</span><input id="artSearch" placeholder="Sanatçı ara..." value="${esc(cfg.artistSearch)}" oninput="cfg.artistSearch=this.value;draw()"></div>
+      <div class="ac-grid">${allArt.slice(0, 80).map(a => artistCard(a, mf.artists.includes(a))).join('')}</div>
       <div class="row">
         <select onchange="cfg.musicFilter.lang=this.value;draw()">
           <option value="all" ${mf.lang === 'all' ? 'selected' : ''}>Tüm Diller</option>
@@ -1130,15 +1222,16 @@ function mediaFiltersHTML() {
     const filteredSer = (catalog.filmSeries || [])
       .filter(s => !cfg.seriesSearch.trim() || s.toLowerCase().includes(cfg.seriesSearch.trim().toLowerCase()));
     out += `<div class="card">
-      <h2>🎞️ Filmden Kareyi Bil! – Filtreler</h2>
+      ${mediaHead('film', '🎞️ Film Filtreleri', 'Tür, evren ve dönem seç', ff.categories.length + ff.series.length)}
       <div class="row">
         <button type="button" class="sm x" onclick="cfg.filmFilter.categories=[...catalog.filmCategories];draw()">Tümünü Seç</button>
         <button type="button" class="sm x" onclick="cfg.filmFilter.categories=[];cfg.filmFilter.series=[];draw()">Seçimi Temizle</button>
       </div>
-      <div class="mu">Kategoriler (${ff.categories.length} seçili)</div>
-      <div class="chips">${(catalog.filmCategories || []).map(c => `<button type="button" class="chip ${ff.categories.includes(c) ? 'on' : ''}" data-v="${esc(c)}" onclick="toggleChip(this,'filmFilter','categories',15)">${esc(c)}</button>`).join('')}</div>
-      <input id="serSearch" placeholder="Film serisi / evreni ara..." value="${esc(cfg.seriesSearch)}" oninput="cfg.seriesSearch=this.value;draw()">
-      <div class="chips">${filteredSer.map(s => `<button type="button" class="chip ${ff.series.includes(s) ? 'on' : ''}" data-v="${esc(s)}" onclick="toggleChip(this,'filmFilter','series',15)">${esc(s)}</button>`).join('')}</div>
+      <div class="mt-label">Kategoriler <span>${ff.categories.length} seçili</span></div>
+      <div class="mt-grid">${(catalog.filmCategories || []).map(c => catTile(c, ff.categories.includes(c), 'filmFilter', 'categories', 15, FILM_CAT_ART[c])).join('')}</div>
+      <div class="mt-label">Seri / Evren <span>${ff.series.length} seçili</span></div>
+      <div class="search-wrap"><span>🔍</span><input id="serSearch" placeholder="Film serisi / evreni ara..." value="${esc(cfg.seriesSearch)}" oninput="cfg.seriesSearch=this.value;draw()"></div>
+      <div class="sc-grid">${filteredSer.map(x => seriesCard(x, ff.series.includes(x))).join('')}</div>
       <div class="row">
         <select onchange="cfg.filmFilter.region=this.value;draw()">
           <option value="all" ${ff.region === 'all' ? 'selected' : ''}>Tümü</option>
@@ -1204,20 +1297,30 @@ function submitDailyWord(){if(!dailyState||dailyState.done)return;const el=$('da
 function dailyWordleHTML(){if(!dailyState)return '';const rows=dailyState.guesses.map(g=>`<div class="chips">${[...g].map((c,i)=>`<span class="chip on">${c} ${c===dailyState.target[i]?'🟩':dailyState.target.includes(c)?'🟨':'⬛'}</span>`).join('')}</div>`).join('');return `<div class="card"><h2>🟩 Günün Wordle’ı · ${dailyState.date}</h2>${rows}${dailyState.done?`<p>${dailyState.guesses[dailyState.guesses.length-1]===dailyState.target?'🎉 Bildin!':'Bugünkü kelime: '+dailyState.target}</p>`:`<input id="dailyGuess" maxlength="5" placeholder="5 harfli kelime"><button class="o" onclick="submitDailyWord()">Tahmin et</button><p class="mu">${dailyState.guesses.length}/6 deneme</p>`}<button class="x" onclick="dailyState=null;draw()">Kapat</button></div>`;}
 function mkDailyFilmRoom(){const n=getName();if(n)sock.emit('create',n,selectedAvatar,r=>{save(r);sock.emit('lobby:config',{game:'film',mixMode:false,mixGames:[]});sock.emit('start',{...cfg,game:'film',mixMode:false,daily:true,dailyKey:dailySeed(),rounds:1});});}
 
+const MARQ = ['quiz','werewolf','codenames','song','film','wordle','quoridor','battleship','tabu','imposter','pixel','auction','flag','mastermind','celebrity','needlestop','emoji','tf'];
+const MARQ_NAME = { tf: 'Doğru mu Yanlış mı?', quiz: 'Hızlı Quiz', song: 'Şarkıyı Bil', film: 'Kareden Filmi Bil', quoridor: 'Quoridor', celebrity: 'Ünlüyü Tanı', emoji: 'Emojiden Tahmin' };
+function marqueeHTML() {
+  if (!window.gameArt) return '';
+  const row = MARQ.map(id => `<div class="mq-i">${gameArt(id)}<b>${esc(MARQ_NAME[id] || GN[id] || id)}</b></div>`).join('');
+  return `<div class="mq" aria-hidden="true"><div class="mq-t">${row}${row}</div></div>`;
+}
 function home() {
   return `${dailyState ? dailyWordleHTML() : ''}<div class="hero"><div class="logo-wrap"><div class="logo">🎉</div><div class="orbit">${['🎲','🃏','🎭','🧩','🎯'].map((e,i)=>`<i style="--n:${i}">${e}</i>`).join('')}</div></div><div class="brand">Oynaq</div><h1>Arkadaşlarını Topla,<br>Oyunu Başlat!</h1><p class="mu">Tek odada ${GAMES.length} farklı oyun ve Karma Mod. Kod paylaş, hemen oynamaya başla.</p><div class="hero-stats"><span>🎮 <b data-count="${GAMES.length}">${GAMES.length}</b> oyun</span><span>👥 2+ kişi</span><span>🔀 Karma Mod</span><span>🤖 Bot modu</span></div></div>
-  <div class="card">
-    <input id="nm" maxlength="12" placeholder="Kullanıcı adın" value="${esc((() => { try { return localStorage.getItem('nm') || ''; } catch (e) { return ''; } })())}">
-    <div class="mu">Avatarını seç</div><div class="chips avatar-picker">${AVATARS.map(a=>`<button type="button" class="chip ${selectedAvatar===a?'on':''}" style="font-size:24px;padding:8px 10px" onclick="chooseAvatar('${a}')">${a}</button>`).join('')}</div>
-    <button class="o" onclick="mk()">ODA OLUŞTUR</button>
+  ${marqueeHTML()}
+  <div class="card pf">
+    <div class="pf-top"><div class="pf-av">${selectedAvatar || '🦊'}</div><div class="pf-in"><label for="nm">Oyuncu adın</label><input id="nm" maxlength="12" placeholder="Kullanıcı adın" value="${esc((() => { try { return localStorage.getItem('nm') || ''; } catch (e) { return ''; } })())}"></div></div>
+    <div class="pf-lb">Avatarını seç</div><div class="avatar-picker av-grid">${AVATARS.map(a=>`<button type="button" class="chip av ${selectedAvatar===a?'on':''}" onclick="chooseAvatar('${a}')">${a}</button>`).join('')}</div>
+    <button class="o pf-go" onclick="mk()">🚀 ODA OLUŞTUR</button>
   </div>
-  <div class="card">
+  <div class="or-div"><span>veya</span></div>
+  <div class="card jn-card">
+    <div class="jn-h"><span>🔑</span><div><b>Odaya katıl</b><small>Arkadaşının paylaştığı kodu gir</small></div></div>
     <input id="cd" ${streamer ? 'type="password" autocomplete="off" ' : ''}maxlength="5" placeholder="ODA KODU" value="${esc(cdDraft)}" style="text-transform:uppercase;text-align:center;letter-spacing:6px">
     ${needPass ? `<input id="cp" type="password" autocomplete="off" maxlength="12" placeholder="Oda şifresi" style="text-align:center">` : ''}
     <button onclick="jn()">ODAYA KATIL</button>
   </div>
-  <div class="card">
-    <div class="chips"><button type="button" class="chip ${streamer ? 'on' : ''}" onclick="toggleStreamer()">📺 Yayıncı modu: oda kodunu gizle ${streamer ? '(açık)' : '(kapalı)'}</button></div>
+  <div class="card sw-card">
+    <button type="button" class="sw-row ${streamer ? 'on' : ''}" onclick="toggleStreamer()"><span class="sw-ic">📺</span><span class="sw-tx"><b>Yayıncı modu</b><small>Oda kodunu ekranda gizle · ${streamer ? 'açık' : 'kapalı'}</small></span><span class="sw"><i></i></span></button>
     <div class="mu">Yayın yaparken oda kodu ekranda ve adres çubuğunda görünmez. Kodu yine de panoya kopyalayıp izleyicilerine yollayabilirsin. Ayar yalnızca bu cihaza uygulanır.</div>
   </div>
   ${soloHTML()}
