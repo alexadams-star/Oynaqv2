@@ -57,6 +57,10 @@
     vs: (a, b) => `<path d="M-48 -34h42l-14 68h-42z" fill="${a}"/><path d="M48 -34h-42l14 68h42z" fill="${b}"/><text y="14" text-anchor="middle" font-size="34" font-weight="900" fill="#fff" font-family="Arial Black,Arial,sans-serif" stroke="#0b1226" stroke-width="6" paint-order="stroke">VS</text>`,
     smile: (a, b) => `<circle r="38" fill="${a}"/><circle cx="-13" cy="-8" r="5" fill="#0b1226"/><circle cx="13" cy="-8" r="5" fill="#0b1226"/><path d="M-18 8q18 22 36 0" stroke="#0b1226" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="34" cy="-34" r="10" fill="${b}"/>`,
     coin: (a, b) => `<circle r="38" fill="${a}"/><circle r="29" fill="none" stroke="${b}" stroke-width="4"/><text y="11" text-anchor="middle" font-size="26" font-weight="900" fill="${b}" font-family="Arial Black,Arial,sans-serif">TL</text>`,
+    bolt: (a, b) => `<path d="M10 -46L-30 6h24l-8 40 40-54H2z" fill="${a}"/>`,
+    heart: (a, b) => `<path d="M0 40C-50 6 -44 -30 -22 -34c14 -2 22 6 22 14 0 -8 8 -16 22 -14 22 4 28 40 -22 74z" fill="${a}" transform="translate(0 -4)"/>`,
+    mic: (a, b) => `<rect x="-14" y="-44" width="28" height="52" rx="14" fill="${a}"/><path d="M-26 -4a26 26 0 0052 0M0 22v22M-16 44h32" stroke="${a}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-6 -30h12M-6 -20h12M-6 -10h12" stroke="${b}" stroke-width="3" stroke-linecap="round"/>`,
+    ghost: (a, b) => `<path d="M-34 40V-6a34 34 0 0168 0V40l-12 -10-11 10-11 -10-11 10-11 -10z" fill="${a}"/><circle cx="-12" cy="-6" r="6" fill="${b}"/><circle cx="12" cy="-6" r="6" fill="${b}"/><ellipse cy="14" rx="6" ry="8" fill="${b}"/>`,
     magnify: (a, b) => `<circle cx="-8" cy="-8" r="28" fill="${b}" opacity=".35" stroke="${a}" stroke-width="8"/><path d="M13 13l30 30" stroke="${a}" stroke-width="10" stroke-linecap="round"/><path d="M-20 -8h24M-8 -20v24" stroke="${a}" stroke-width="5" stroke-linecap="round"/>`
   };
 
@@ -105,5 +109,14 @@ ${side ? `<g transform="translate(70 88) scale(.78) rotate(-8)" opacity=".95" fi
 </svg>`;
   }
   window.gameArt = gameArt;
+  // Kategori / sanatçı / seri karoları için küçük kapaklar
+  const PAL = [['#8b5cf6', '#ec4899'], ['#0ea5e9', '#6366f1'], ['#f97316', '#e11d48'], ['#10b981', '#0e7490'], ['#f59e0b', '#b91c1c'], ['#14b8a6', '#4f46e5'], ['#d946ef', '#7c3aed'], ['#22c55e', '#0369a1'], ['#ef4444', '#7c2d12'], ['#3b82f6', '#9333ea']];
+  const hash = t => { let h = 7; for (const ch of String(t)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
+  window.artColors = t => PAL[hash(t) % PAL.length];
+  window.artInitials = t => String(t).trim().split(/\s+/).slice(0, 2).map(w => [...w][0] || '').join('').toLocaleUpperCase('tr-TR');
+  window.tileArt = function (label, motif) {
+    const [c1, c2] = window.artColors(label), id = 'ta' + (++uid);
+    return `<svg class="ta" viewBox="0 0 160 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="160" height="84" fill="url(#${id})"/><circle cx="150" cy="10" r="40" fill="#fff" opacity=".1"/><circle cx="8" cy="90" r="36" fill="#000" opacity=".16"/><g transform="translate(80 42) scale(.62)" opacity=".95">${M[motif] ? M[motif]('#fff', c2) : ''}</g></svg>`;
+  };
   window.GAME_ART_IDS = Object.keys(G);
 })();
