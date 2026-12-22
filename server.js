@@ -26,6 +26,7 @@ const tabu = require('./data/tabu');
 const bots = require('./bots');
 const answerMode = require('./answer-mode');
 const battleship = require('./battleship');
+const auction = require('./auction');
 const quoridor = require('./quoridor-engine');
 const quoridor4 = require('./quoridor4-engine');
 const quoGame = g => g === 'quoridor' || g === 'quoridor4';
@@ -1260,16 +1261,12 @@ function startRound(r) {
   r.game = gameId;
 
   if (gameId === 'auction') {
-    const products = [
-      ['🎮','Oyun konsolu',9],['📱','Akıllı telefon',10],['🎧','Kablosuz kulaklık',6],['⌚','Akıllı saat',7],
-      ['🚲','Bisiklet',8],['📷','Fotoğraf makinesi',9],['🪑','Ergonomik sandalye',7],['🎸','Elektro gitar',8]
-    ];
-    const ids=[...r.players.keys()];
-    r.auction={playerIds:ids,items:shuffle([...products,...plusContent.PRODUCTS]).slice(0,8).map(([icon,name,value])=>({icon,name,value})),index:0,budgets:Object.fromEntries(ids.map(id=>[id,20])),wins:Object.fromEntries(ids.map(id=>[id,[]])),bids:{},history:[],finished:false,commentary:''};
-    r.round=1;r.ans=new Map();r.phase='question';r.cfg.time=300;r.activeSec=300;r.deadline=Date.now()+300000;
-    r.q={t:'Açık Artırma',c:'20 sanal TL · 8 ürün · Tam 2 oyuncu'};
-    r.timer=setTimeout(()=>finishAuction(r),300000);
-    push(r);return;
+    const ids = [...r.players.keys()];
+    r.auction = auction.create(ids);
+    r.round = 1; r.ans = new Map(); r.phase = 'question';
+    r.q = { t: 'Açık Artırma', c: `${auction.COUNT} ürün · ${auction.BUDGET} sanal TL · Tam 2 oyuncu` };
+    startAucItem(r);
+    return;
   }
 
   if (gameId === 'battleship') {
@@ -2085,22 +2082,83 @@ function reveal(r) {
   r.timer = setTimeout(nextAction, g === 'bagdastirici' ? 15000 : g === 'bigger' ? 10000 : 6500);
 }
 
+// ---- Açık Artırma: ürün başına teklif → sonuç → değerleme → kararı site verir ----
+function aucLive(r) { return r && r.game === 'auction' && r.auction && r.phase === 'question'; }
+
+function startAucItem(r) {
+  clearTimeout(r.timer);
+  const a = r.auction;
+  auction.openBidding(a);
+  r.activeSec = a.total / 1000; r.deadline = a.deadline;
+  r.q = { t: 'Açık Artırma', c: `Ürün ${a.index + 1}/${a.items.length}` };
+  r.timer = setTimeout(() => aucResolve(r), a.total);
+  push(r);
+}
+
+function aucResolve(r) {
+  const a = r.auction;
+  if (!aucLive(r) || a.stage !== 'bid') return;
+  clearTimeout(r.timer);
+  const e = auction.resolve(a);
+  r.deadline = 0;
+  r.timer = setTimeout(() => aucNext(r), auction.SHOW_MS + (e.coin ? auction.COIN_EXTRA_MS : 0));
+  push(r);
+}
+
+function aucNext(r) {
+  const a = r.auction;
+  if (!aucLive(r) || a.stage !== 'show') return;
+  clearTimeout(r.timer);
+  const st = auction.next(a);
+  if (st === 'bid') { startAucItem(r); return; }
+  r.deadline = 0;
+  r.q = { t: 'Açık Artırma', c: 'Değerleme' };
+  r.timer = setTimeout(() => aucAppraise(r), 2200);
+  push(r);
+}
+
+function aucAppraise(r) {
+  const a = r.auction;
+  if (!aucLive(r) || a.stage !== 'appraisal') return;
+  clearTimeout(r.timer);
+  const st = auction.appraiseStep(a);
+  if (st === 'verdict') {
+    r.q = { t: 'Açık Artırma', c: 'Karar' };
+    r.timer = setTimeout(() => finishAuction(r), auction.VERDICT_MS);
+  } else r.timer = setTimeout(() => aucAppraise(r), auction.AP_STEP_MS);
+  push(r);
+}
+
 function finishAuction(r) {
-  const a=r.auction;if(!a||a.finished||r.phase==='end')return;
-  clearTimeout(r.timer);a.finished=true;
-  for(const id of a.playerIds){const pl=r.players.get(id);if(!pl)continue;const won=a.wins[id]||[];const value=won.reduce((n,x)=>n+x.value,0);pl.score+=value*10+(a.budgets[id]||0);}
-  const ranked=a.playerIds.map(id=>{const pl=r.players.get(id);const won=a.wins[id]||[];return {id,name:pl?pl.name:'Oyuncu',value:won.reduce((n,x)=>n+x.value,0),spent:20-(a.budgets[id]||0),remaining:a.budgets[id]||0,items:won.map(x=>x.name)};}).sort((x,y)=>y.value-x.value);
-  const lead=ranked[0],other=ranked[1];
-  a.commentary=lead.value===other.value?'İki oyuncu da aynı toplam ürün değerine ulaştı. Bütçeyi daha iyi koruyan strateji öne çıktı.':`${lead.name}, ${lead.value} toplam ürün değeriyle açık artırmayı önde tamamladı. ${other.name} ise ${other.value} değer topladı. Teklifleri bütçeye göre ayarlamak belirleyici oldu.`;
-  if(process.env.GEMINI_API_KEY){
-    const prompt=`Türkçe, kısa ve eğlenceli bir açık artırma oyun sonu yorumu yaz. Gerçek para yok, sanal oyun parası. Sonuçlar: ${JSON.stringify(ranked)}. Yalnızca sonuçları yorumla, yeni veri uydurma.`;
-    fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})}).then(x=>x.ok?x.json():null).then(data=>{const t=data&&data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text;if(t){a.commentary=clean(t,500);push(r);}}).catch(()=>{});
+  const a = r.auction;
+  if (!a || r.phase === 'end') return;
+  clearTimeout(r.timer);
+  // Host oyunu erken bitirdiyse karar yine de verilsin: kalan ürünleri satılmamış say.
+  if (!a.verdict) {
+    if (a.stage === 'bid' && a.log.length < a.items.length) auction.resolve(a);
+    while (a.log.length < a.items.length) { const i = a.log.length, it = a.items[i]; a.log.push({ i, icon: it.icon, name: it.name, bids: [0, 0], winner: null, price: 0, tie: true, coin: false }); }
+    a.stage = 'verdict'; a.ap = a.items.length; a.verdict = auction.judge(a);
   }
-  r.phase='end';r.awards=awards.assign(r);r.round=1;for(const p of r.players.values())p.night+=p.score;push(r);
+  a.stage = 'done';
+  const names = Object.fromEntries(a.ids.map(id => { const pl = r.players.get(id); return [id, pl ? pl.name : 'Oyuncu']; }));
+  a.commentary = auction.commentaryText(a, names);
+  for (const id of a.ids) { const pl = r.players.get(id); if (pl) pl.score += auction.scoreOf(a, id); }
+  if (process.env.GEMINI_API_KEY) {
+    const info = a.verdict.rows.map(x => ({ oyuncu: names[x.id], deger: x.worth, harcadi: x.spent, kalan: x.remaining }));
+    const prompt = `Türkçe, kısa (en fazla 2 cümle) ve eğlenceli bir açık artırma oyun sonu yorumu yaz. Gerçek para yok, sanal oyun parası. Kazanan: ${a.verdict.winner ? names[a.verdict.winner] : 'berabere'}. Sonuçlar: ${JSON.stringify(info)}. Yalnızca bu sonuçları yorumla, yeni veri uydurma.`;
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) })
+      .then(x => x.ok ? x.json() : null)
+      .then(data => { const t = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text; if (t) { a.commentary = clean(t, 500); push(r); } })
+      .catch(() => {});
+  }
+  r.phase = 'end'; r.awards = awards.assign(r); r.round = 1;
+  for (const p of r.players.values()) p.night += p.score;
+  push(r);
 }
 
 function finish(r) {
   if (r.phase === 'end') return;
+  if (r.game === 'auction' && r.auction) { finishAuction(r); return; }
   clearTimeout(r.timer);
   clearTimeout(r.sceneTimer);
   clearTimeout(r.kelimeHintTimer);
@@ -2268,9 +2326,9 @@ function buildView(r, p) {
     base.bs = battleship.view(r.bs, p.id, { names, now: Date.now() });
   }
   if (r.game === 'auction' && r.auction) {
-    const a=r.auction, current=a.items[a.index];
-    base.auction={index:a.index,item:current?{icon:current.icon,name:current.name}:null,history:a.history.map(({value,...entry})=>r.phase==='end'?{...entry,value}:entry),submitted:Boolean(a.bids[p.id]!==undefined),me:{budget:a.budgets[p.id]??0},commentary:a.commentary,players:a.playerIds.map(id=>{const pl=r.players.get(id);const won=a.wins[id]||[];return {name:pl?pl.name:'Oyuncu',spent:20-(a.budgets[id]??20),remaining:a.budgets[id]??0,value:won.reduce((n,x)=>n+x.value,0)};})};
-    if(r.phase==='question') base.q={t:'Açık Artırma',c:`Ürün ${Math.min(8,a.index+1)}/8`};
+    const names = Object.fromEntries(r.auction.ids.map(id => { const pl = r.players.get(id); return [id, pl ? pl.name : 'Oyuncu']; }));
+    base.auction = auction.view(r.auction, p.id, { names, now: Date.now(), ended: r.phase === 'end' });
+    if (r.phase === 'question') base.q = r.q;
   }
 
   if (r.phase === 'question' || r.phase === 'reveal') {
@@ -2561,7 +2619,7 @@ const srv = http.createServer((req, res) => {
       pixelCount: pixelPool.length,
     }));
   }
-  const staticFiles = { '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css' };
+  const staticFiles = { '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript' };
   const reqPath = req.url.split('?')[0];
   if (staticFiles[reqPath]) {
     return sendFile(req, res, path.join(__dirname, reqPath.slice(1)), staticFiles[reqPath] + '; charset=utf-8');
@@ -3189,24 +3247,12 @@ function setupSocket(s) {
   });
 
   s.on('auction:bid', raw => {
-    const [r,p]=me(s);const a=r&&r.auction;
-    if(!r||r.game!=='auction'||r.phase!=='question'||!a||a.finished||a.index>=a.items.length)return;
-    if(!a.playerIds.includes(p.id)||a.bids[p.id]!==undefined)return;
-    const bid=Number(raw),budget=a.budgets[p.id]||0;
-    if(!Number.isInteger(bid)||bid<0||bid>budget){s.emit('toast',`0 ile ${budget} arasında tam sayı teklif ver.`);return;}
-    a.bids[p.id]=bid;
-    if(a.playerIds.every(id=>a.bids[id]!==undefined)){
-      const [id1,id2]=a.playerIds,b1=a.bids[id1],b2=a.bids[id2],item=a.items[a.index];let winner=null,price=0;
-      if(b1>b2){winner=id1;price=b1;}else if(b2>b1){winner=id2;price=b2;}
-      if(winner){a.budgets[winner]-=price;a.wins[winner].push(item);}
-      const wp=winner&&r.players.get(winner);
-      a.history.push({item:item.name,icon:item.icon,winnerName:wp?wp.name:null,price,value:item.value});
-      a.index++;a.bids={};
-      if(a.index>=a.items.length){finishAuction(r);return;}
-    }
-    push(r);
+    const [r, p] = me(s);
+    if (!aucLive(r) || r.auction.stage !== 'bid') return;
+    const res = auction.bid(r.auction, p.id, raw);
+    if (!res.ok) { s.emit('toast', res.err); return; }
+    if (res.all) aucResolve(r); else push(r);
   });
-
 
   const tb = () => {
     const [r, p] = me(s);

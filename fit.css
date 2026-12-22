@@ -1,0 +1,101 @@
+/* Soru + şıklar aynı ekranda: oyun sırasında devreye girer (bkz. fit.js). */
+#app.playing{--mh:30dvh}
+#app.playing{padding-top:8px}
+/* Açıklama kutusu tek satıra iner; dokununca tamamı açılır. */
+#app.playing .game-instruction{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 10px;margin:0 0 6px;font-size:12px;cursor:pointer}
+#app.playing .game-instruction b{margin-right:8px}
+#app.playing.help .game-instruction{white-space:normal}
+#app.playing .card{padding:11px;margin:7px 0}
+#app.playing .card.pop>h2{margin:2px 0 8px;font-size:clamp(17px,4.8vw,22px);line-height:1.25}
+#app.playing .scene-box{padding:6px;margin:6px 0}
+#app.playing .card.pop img.frame,#app.playing .celebrity-age-photo,#app.playing .scene-box img,#app.playing .card.pop .card>img{max-height:var(--mh)!important}
+#app.playing .card.pop .card>img{object-fit:contain!important}
+#app.playing .bar{height:8px}
+#app.playing #t{margin:3px 0;min-height:1.45em}
+#app.playing .answers{gap:8px;margin:8px 0}
+
+/* 1. seviye: sığmıyorsa sıkılaştır. */
+#app.fit1 .answers button.ans{min-height:50px;padding:6px 10px 6px 7px;gap:9px;font-size:15.5px;border-radius:15px;box-shadow:0 3px 0 color-mix(in srgb,var(--k) 45%,#0b0818)}
+#app.fit1 .answers .ans-k{width:32px;height:32px;border-radius:10px;font-size:15px}
+#app.fit1 .answers.duo button.ans{min-height:78px;flex-direction:column}
+#app.fit1.ingame input:not([type=range]){min-height:46px;font-size:17px}
+#app.fit1 .card button:not(.sm):not(.chip):not(.kick):not(.startbar):not(.ans){min-height:44px}
+
+/* 2. seviye: şıklar iki sütun, görseller ve tahtalar küçülür. */
+#app.fit2 .answers:not(.song){grid-template-columns:1fr 1fr}
+#app.fit2 .answers:not(.duo):not(.song) button.ans{font-size:14.5px;gap:7px;padding:6px}
+#app.fit2 .answers .ans-k{width:26px;height:26px;font-size:13px;border-radius:8px}
+#app.fit2 .answers.duo button.ans{min-height:62px}
+#app.fit2 .game-instruction,#app.fit2 .game-note{display:none}
+#app.fit2 .card{padding:8px;margin:5px 0}
+#app.fit2 .card.pop>h2{font-size:17px;margin:0 0 6px}
+#app.fit2 input:not([type=range]),#app.fit2 button.o{margin:3px 0}
+
+/* Oyuna özel: yükseklik kalan alana göre (--mh) ayarlanır. */
+#app.fit1 .vinyl,#app.fit1 .disc{max-width:var(--mh);max-height:var(--mh)}
+#app.fit1 .fg-stage{max-height:var(--mh);margin:0 auto}
+#app.fit1 .vessel-svg{height:var(--mh);width:auto}
+#app.fit1 .wordle-grid{max-width:min(330px,calc(var(--mh) * .85));gap:4px;margin:6px auto}
+#app.fit2 .wordle-cell{font-size:18px}
+#app.fit1 .shade-grid{gap:5px;margin:6px 0}
+#app.fit1 .shade-grid button{height:calc(var(--mh) / 6);min-height:30px;margin:0}
+#app.fit1 .lights-grid{max-width:var(--mh);gap:6px;margin:6px auto}
+#app.fit1 .lights-grid button{min-height:0;margin:0}
+#app.fit1 .memory-board{max-width:var(--mh);margin:6px auto;gap:2px}
+#app.fit1 .memory-board div{font-size:13px}
+#app.fit1 .lz-board,#app.fit1 .laser-board,#app.fit1 .laser-grid,#app.fit1 svg[class*="lz"]{max-width:var(--mh);margin-left:auto;margin-right:auto}
+
+/* Tepki düğmesi şıkların üstünü kapatmasın. */
+body.playing-now #rx-btn{top:calc(4px + env(safe-area-inset-top));bottom:auto;left:auto;right:4px;width:34px;height:34px;font-size:16px;opacity:.8;min-height:0;margin:0;padding:0}
+body.playing-now #rx-panel{top:calc(44px + env(safe-area-inset-top));bottom:auto}
+body.playing-now #fx-toggle{display:none}
+
+/* Kariyer Yolu: kilitli kulüp satırları gizlenir, açık olanlar sıkışır. */
+#app.fit1 .cp-lock{display:none}
+#app.fit1 .cp-step{padding:4px 8px}
+#app.fit1 .cp-crest{width:30px;height:30px;font-size:.62rem}
+#app.fit1 .cp-line{gap:4px;margin:5px 0}
+#app.fit2 .cp-info{flex-direction:row;justify-content:space-between;align-items:center;gap:8px}
+
+/* Şifre Kırıcı: boş deneme satırları gizlenir, pimler küçülür. */
+#app.fit1 .mm-row.dim{display:none}
+#app.fit1 .mm-peg{width:34px}
+#app.fit1 .mm-row{padding:3px 8px}
+#app.fit1 .mm-board{gap:4px;margin:6px 0}
+#app.fit1 .mm-pal{margin:6px 0 2px}
+#app.fit2 .mm-peg{width:28px}
+
+/* Tahmin Arenası */
+#app.fit2 .ar-lock{margin-top:5px;min-height:44px}
+
+/* Tahmin Arenası ve Büyük Olan çizimleri kalan yüksekliğe uyar. */
+#app.fit1 #gkStage{max-height:var(--mh)}
+#app.fit1 .ar-balls,#app.fit1 svg.ar-scene{max-height:var(--mh);width:auto;max-width:100%;margin-left:auto;margin-right:auto}
+#app.fit2 .ar-steps,#app.fit2 .ar-prompt{display:none}
+
+/* Kareden Filmi Bil */
+#app.fit2 .fg{padding:8px;margin:5px 0}
+#app.fit2 .fg-top,#app.fit2 .fg-dots{margin-bottom:5px}
+#app.fit2 .fg-meta{min-height:0;padding-top:5px}
+#app.fit2 .fg-chips{min-height:0;margin-top:4px}
+#app.fit2 .fg-mask{min-height:0;margin-top:4px;padding:4px}
+#app.fit2 .fg-mask small{display:none}
+#app.fit2 .fg-thumbs{min-height:36px;padding-top:5px}
+#app.fit2 .fg-thumbs img{width:52px;height:33px}
+
+/* Şarkı plağı */
+#app.fit2 .sq{padding:6px;margin:4px 0}
+#app.fit2 .sq .deck{transform:none;margin:0 auto;zoom:.6}
+#app.fit2 .sq .bars,#app.fit2 .sq>.mu{display:none}
+#app.fit2 .sq-st{margin:2px 0;font-size:13px}
+#app.fit2 .sq-ctl button{min-height:36px!important;margin:2px 0}
+#app.fit2 .answers.song button.ans{min-height:44px}
+
+/* Çok kısa ekranlar */
+@media (max-height:600px){
+  #app.fit2 .answers button.ans{min-height:42px}
+  #app.fit2 .fg-thumbs,#app.fit2 .fg-chips{display:none}
+  #app.fit2 .d3{margin:4px 0;zoom:.75}
+  #app.fit2 #gkStage{max-height:120px}
+  #app.fit2 .card p.mu{margin:3px 0;font-size:12px}
+}

@@ -413,6 +413,7 @@ button.startbar{animation:sbglow 2.6s ease-in-out infinite}
 button.startbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;display:block;width:min(92%,390px);min-height:48px;margin:12px auto 0;padding:10px 16px;border:0;border-radius:999px;font-size:16px;font-weight:900;letter-spacing:.2px;color:#1b0b2e;background:linear-gradient(90deg,#ffd23f,#ff8a3d);box-shadow:0 7px 18px #0007}
 </style>
 <link rel="stylesheet" href="/siklar.css">
+<link rel="stylesheet" href="/fit.css">
 </head>
 <body>
 <div id="app"></div>
@@ -487,6 +488,111 @@ button.mm-pk:active{transform:translateY(3px);box-shadow:0 1px 0 #0007}
 .mm-legend{display:flex;gap:14px;justify-content:center;font-size:12px;color:var(--mu);flex-wrap:wrap}
 .mm-legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:4px}
 .mm-legend i.x{background:#fbbf24}.mm-legend i.p{background:#e2e8f0}
+</style>
+<style id="auc-css">
+/* ---- Açık Artırma ---- */
+.auc{--am:#f59e0b;--af:#a78bfa}
+.auc-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.auc-purse{border-radius:16px;padding:9px 11px;background:#1e1b3a;border:2px solid var(--line);min-width:0}
+.auc-purse.me{border-color:#b45309;background:linear-gradient(160deg,#2b1c05,#1e1b3a)}
+.auc-purse.foe{border-color:#6d4fc9;background:linear-gradient(160deg,#241546,#1e1b3a)}
+.auc-pn{font-size:12px;font-weight:800;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auc-pm{font-size:18px;margin-top:1px}.auc-pm b{font-size:24px;font-weight:900}
+.auc-purse.me .auc-pm b{color:var(--am)}.auc-purse.foe .auc-pm b{color:var(--af)}
+.auc-pi{margin-top:3px;min-height:22px;font-size:17px;letter-spacing:1px;line-height:1.2}.auc-pi i{color:var(--mu);font-style:normal}
+.auc-dots{display:flex;gap:5px;justify-content:center;margin:8px 0 2px}
+.auc-dots i{flex:1;max-width:44px;height:30px;border-radius:9px;background:#241d49;border:2px solid #2d2560;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;color:var(--mu);font-weight:800}
+.auc-dots i.cur{border-color:#fde68a;color:#fde68a;box-shadow:0 0 12px #f59e0b66;animation:aucPulse 1.3s ease-in-out infinite}
+.auc-dots i.me{background:#4a2f08;border-color:var(--am);font-size:16px}
+.auc-dots i.foe{background:#2c1d57;border-color:var(--af);font-size:16px}
+.auc-dots i.u{background:#1c1838;border-style:dashed;font-size:16px;opacity:.55}
+@keyframes aucPulse{50%{transform:translateY(-2px)}}
+.auc-clock{height:7px;border-radius:7px;background:#2a2150;overflow:hidden;margin-top:8px}
+.auc-clock i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#f59e0b 40%,#22c55e);border-radius:7px;transition:width .25s linear}
+.auc-sec{font-size:12px;color:var(--mu);text-align:right}
+.auc-stage{position:relative;text-align:center;padding:16px 12px 14px;border-radius:22px;background:radial-gradient(120% 90% at 50% 0%,#4b2c8f 0%,#1b1535 62%);border:1px solid #6d4fc9;overflow:hidden}
+.auc-stage::after{content:"";position:absolute;left:12%;right:12%;bottom:0;height:10px;border-radius:50% 50% 0 0;background:#0008;filter:blur(6px)}
+.auc-kind{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:#ffffff14;color:#ddd6fe}
+.auc-ico{font-size:78px;line-height:1.1;margin:8px 0 2px;filter:drop-shadow(0 8px 14px #0009);animation:aucBob 2.4s ease-in-out infinite}
+@keyframes aucBob{50%{transform:translateY(-6px) rotate(-3deg)}}
+.auc-name{font-size:23px;font-weight:900;margin:0 0 8px}
+.auc-hint{margin:6px 4px 2px}
+.auc-scale{position:relative;height:12px;border-radius:8px;background:#0006;border:1px solid #ffffff22}
+.auc-scale i{position:absolute;top:-1px;bottom:-1px;border-radius:8px;background:linear-gradient(90deg,#f59e0b,#fde68a);box-shadow:0 0 12px #f59e0b88}
+.auc-hl{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mu);margin-top:5px;gap:6px}
+.auc-hl b{font-size:14px;color:#fde68a}
+.auc-hint b.mys{color:#fde68a}
+.auc-bid{margin-top:10px}
+.auc-amt{display:flex;align-items:center;justify-content:center;gap:12px}
+.auc-amt>div{text-align:center}
+.auc-amt input{width:132px;text-align:center;font-size:40px;font-weight:900;padding:2px 4px;min-height:60px;background:#120d29;border:2px solid #b45309;color:var(--am)}
+.auc-amt small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+button.auc-pm1{width:54px;height:54px;min-height:0;padding:0;font-size:28px;border-radius:50%;background:#2a2250;margin:0}
+.auc-bid input[type=range]{width:100%;margin:10px 0 4px;accent-color:#f59e0b}
+.auc-quick{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:4px 0 10px}
+.auc-quick button{min-height:0;padding:9px 0;font-size:13px;border-radius:11px;background:#2a2250;margin:0}
+.auc-lock{margin-top:12px;border-radius:16px;padding:13px;text-align:center;background:#102a1b;border:2px solid #22c55e}
+.auc-lock b{font-size:22px;color:#86efac}
+.auc-wait{margin-top:6px;color:var(--mu);font-size:14px}
+.auc-wait .dot{display:inline-block;animation:aucBlink 1s infinite}
+@keyframes aucBlink{50%{opacity:.25}}
+.auc-vs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch;margin:12px 0 6px}
+.auc-side{border-radius:18px;padding:12px 6px;text-align:center;background:#1e1b3a;border:2px solid var(--line);min-width:0;opacity:0;animation:aucFlip .55s forwards}
+.auc-side.me{border-color:#b45309;animation-delay:.25s}.auc-side.foe{border-color:#6d4fc9;animation-delay:.8s}
+.auc-side .n{font-size:12px;color:var(--mu);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.auc-side .v{font-size:38px;font-weight:900;line-height:1.1;margin-top:4px}
+.auc-side.me .v{color:var(--am)}.auc-side.foe .v{color:var(--af)}
+.auc-side.win{box-shadow:0 0 0 3px #fde68a,0 0 26px #f59e0b88;background:linear-gradient(160deg,#3a2606,#1e1b3a)}
+.auc-side.lose{opacity:.62}
+.auc-side .t{font-size:11px;font-weight:900;margin-top:3px;color:#fde68a;min-height:14px}
+@keyframes aucFlip{from{opacity:0;transform:rotateY(80deg) scale(.85)}to{opacity:1;transform:none}}
+.auc-vsx{align-self:center;font-weight:900;color:var(--mu);font-size:15px}
+.auc-sold{text-align:center;margin:8px 0 4px;font-size:26px;font-weight:900;letter-spacing:.04em;color:#fde68a;opacity:0;animation:aucStamp .5s 1.5s forwards}
+@keyframes aucStamp{from{opacity:0;transform:scale(2.2) rotate(-8deg)}to{opacity:1;transform:none}}
+.auc-line{text-align:center;opacity:0;animation:aucFade .5s 1.7s forwards;font-size:15px}
+@keyframes aucFade{to{opacity:1}}
+.auc-next{height:4px;border-radius:4px;background:#2a2150;overflow:hidden;margin-top:10px}
+.auc-next i{display:block;height:100%;background:#8b5cf6;transform-origin:left;animation:aucShrink linear forwards}
+@keyframes aucShrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.auc-ap{display:grid;gap:6px;margin-top:8px}
+.auc-row{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:#1e1b3a;border:1px solid var(--line)}
+.auc-row.hid{opacity:.45}
+.auc-row .ic{font-size:24px;text-align:center}
+.auc-row .nm{font-weight:800;font-size:14px;line-height:1.2;min-width:0}
+.auc-row .sb{font-size:12px;color:var(--mu);font-weight:600}
+.auc-row .sb .me{color:var(--am);font-weight:800}.auc-row .sb .foe{color:var(--af);font-weight:800}
+.auc-row .vl{text-align:right;line-height:1.15}
+.auc-row .vl b{font-size:19px}
+.auc-row .df{font-size:12px;font-weight:900}
+.auc-row .df.up{color:#4ade80}.auc-row .df.dn{color:#f87171}.auc-row .df.eq{color:var(--mu)}
+.auc-row.pop{animation:aucPop .5s}
+@keyframes aucPop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
+.auc-tally{display:grid;gap:8px;margin:8px 0}
+.auc-tl{display:grid;grid-template-columns:70px 1fr 44px;gap:8px;align-items:center;font-size:13px}
+.auc-tl .bar{height:16px;border-radius:9px;background:#0006;overflow:hidden}
+.auc-tl .bar i{display:block;height:100%;border-radius:9px;animation:aucGrow .8s cubic-bezier(.2,.8,.2,1)}
+@keyframes aucGrow{from{width:0}}
+.auc-tl.me .bar i{background:linear-gradient(90deg,#b45309,#f59e0b)}.auc-tl.foe .bar i{background:linear-gradient(90deg,#6d4fc9,#a78bfa)}
+.auc-tl b{text-align:right;font-size:16px}
+.auc-judge{text-align:center;padding:20px 12px;border-radius:22px;background:radial-gradient(120% 100% at 50% 0%,#5b3a0a,#1b1535 70%);border:2px solid #f59e0b}
+.auc-judge .gv{font-size:54px;animation:aucBob 1.6s ease-in-out infinite}
+.auc-judging{font-size:18px;font-weight:800;color:#fde68a}
+.auc-judging.out{animation:aucOut .4s 2.4s forwards}
+@keyframes aucOut{to{opacity:0;height:0;margin:0;overflow:hidden}}
+.auc-verdict{opacity:0;animation:aucFade .6s 2.7s forwards}
+.noanim .auc-verdict,.noanim .auc-side,.noanim .auc-sold,.noanim .auc-line{animation:none;opacity:1}
+.noanim .auc-judging{display:none}
+.auc-win{font-size:27px;font-weight:900;color:#fde68a;margin:2px 0 4px}
+.auc-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;text-align:left}
+.auc-cmp>div{border-radius:14px;padding:10px;background:#0006;border:2px solid var(--line)}
+.auc-cmp .me{border-color:#b45309}.auc-cmp .foe{border-color:#6d4fc9}
+.auc-cmp .w{border-color:#fde68a;box-shadow:0 0 18px #f59e0b66}
+.auc-cmp h4{margin:0 0 6px;font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auc-cmp p{margin:2px 0;font-size:13px;display:flex;justify-content:space-between;gap:6px}
+.auc-cmp p b{font-size:14px}
+.auc-cmp p.tt{border-top:1px solid #ffffff22;margin-top:5px;padding-top:5px;font-size:14px}
+.auc-cmp p.tt b{font-size:20px;color:#fde68a}
+.auc-note{font-size:14px;margin-top:10px;text-align:left}
 </style>
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -668,7 +774,7 @@ const GAMES = [
   ['quoridor', '🧱', 'Quoridor (Koridor)', 'Duvar ör, karşı kenara ilk sen ulaş', 'Tam 2 kişi · ~10 dk', 'Sırayla ya piyonunu bir kare ilerlet ya da duvar koy. Herkesin 10 duvarı var; rakibin yolu tamamen kapatılamaz. Karşı kenara ilk ulaşan kazanır.'],
   ['quoridor4', '🏆', 'Quoridor Kupa (4 Kişi)', 'Dört köşeden ortadaki kupaya yarış', 'Tam 4 kişi · ~12 dk', 'Dört oyuncu tahtanın dört köşesinden başlar. Sırayla ya piyonunu bir kare ilerlet ya da duvar koy. Herkesin 6 duvarı var; kimsenin kupaya giden yolu tamamen kapatılamaz. Ortadaki kupaya ilk ulaşan kazanır.'],
   ['bigger', '📏', 'Göz Kararı', 'Silüeti gerçek boyutuna getir', '2+ kişi · ~4 dk', 'Soldaki nesnenin ölçüsüne bakıp sağdakini 30 saniyede gerçek boyutuna getir. 5 tur oynanır, final turu 2x puandır.'],
-  ['auction', '🔨', 'Açık Artırma', '20 sanal TL ile en değerli ürünleri kap', 'Tam 2 kişi · ~8 dk', 'Sekiz ürün için gizli teklif ver. Her oyuncu 20 sanal TL ile başlar; bütçeni yönet, değerli ürünleri toplamaya çalış. Gerçek para kullanılmaz.'],
+  ['auction', '🔨', 'Açık Artırma', 'Gizli teklif ver, ürünleri kap; kararı site verir', 'Tam 2 kişi · ~5 dk', 'Her ürün için iki oyuncu gizli teklif verir, fazla veren ürünü alır ve kendi teklifini öder. 100 sanal TL bütçeni 8 ürün arasında dağıt. Sonda site ürünlerin gerçek değerini açar; ürünlerin değeri ile kalan paran toplamı en yüksek olan kazanır. Gerçek para kullanılmaz.'],
   ['battleship', '🚢', 'Amiral Battı', 'Rakibin gemilerini bul ve batır', 'Tam 2 kişi · ~8 dk', 'Önce 5 gemini 10×10 denize kendin yerleştir (ya da rastgele diz). Sonra sırayla rakibin denizine atış yap; isabet edersen bir atış daha hakkın olur. Tüm gemileri ilk batıran kazanır.'],
   ['celebrityage', '🎂', 'Ünlülerin Yaşını Bil', 'Ünlülerin yaşını tahmin et', '2+ kişi · ~5 dk', 'Yaşını sorulan ünlünün doğum tarihine göre hesaplanan yaşını tahmin et. En yakın cevap daha çok puan alır.'],
   ['duel321', '⏱️', '3 2 1 …', 'İki takımda da oynayan futbolcuyu ilk sen yaz', '2 kişi · ~3 dk', 'Geri sayımdan sonra iki takım belirir. İkisinde de oynamış bir futbolcuyu ilk yazan turu kazanır.'],
@@ -704,7 +810,7 @@ const GAMES = [
 const GN = Object.fromEntries(GAMES.map(g => [g[0], g[2]]));
 const GE = Object.fromEntries(GAMES.map(g => [g[0], g[1]]));
 // Kendi sabit süresi olan oyunlar: lobideki "Tur süresi" ayarı bunları etkilemez (sunucudaki OWN_TIME_SEC ile aynı).
-const OWN_TIME = { film: 'kare başına 4,5 sn (~23 sn)', pixel: '45 sn', wordle: '90 sn', careerpath: 'kulüp sayısına göre ~30–45 sn', songburst: 'kesit uzunluklarına göre', mastermind: '2 dk', bigger: '30 sn', timefeel: 'hedef süreye göre', needlestop: '14 sn', auction: '5 dk', battleship: '~10 dk' };
+const OWN_TIME = { film: 'kare başına 4,5 sn (~23 sn)', pixel: '45 sn', wordle: '90 sn', careerpath: 'kulüp sayısına göre ~30–45 sn', songburst: 'kesit uzunluklarına göre', mastermind: '2 dk', bigger: '30 sn', timefeel: 'hedef süreye göre', needlestop: '14 sn', auction: 'ürün başına 25 sn (~5 dk)', battleship: '~10 dk' };
 function timeSetting(sel) {
   const own = Object.keys(OWN_TIME);
   const timeSel = sel('time', [[10, 'Tur süresi: 10 sn'], [15, 'Tur süresi: 15 sn'], [20, 'Tur süresi: 20 sn'], [30, 'Tur süresi: 30 sn']]);
@@ -2038,12 +2144,105 @@ function playMastermind(s) {
     </div>${status}${revCard}${others}${board(s)}${s.host === s.me ? '<button class="x" onclick="sock.emit(\'stop\')">Oyunu bitir</button>' : ''}`;
 }
 
+/* ---------- Açık Artırma ---------- */
+let aucDraft = 0, aucKey = '';
+const aucSide = (a, i) => (i === a.meIdx || (a.meIdx < 0 && i === 0)) ? 'me' : 'foe';
+const aucWho = (a, i) => i < 0 ? '' : (i === a.meIdx ? 'Sen' : ((a.players[i] || {}).name || 'Oyuncu'));
+function aucSet(v) {
+  const a = S && S.auction; if (!a || !a.me) return;
+  v = Math.round(Number(v)); if (!isFinite(v)) v = 0;
+  aucDraft = Math.max(0, Math.min(a.me.budget, v));
+  const g = id => document.getElementById(id);
+  if (g('aucRange')) g('aucRange').value = aucDraft;
+  if (g('aucNum') && document.activeElement !== g('aucNum')) g('aucNum').value = aucDraft;
+  if (g('aucGo')) g('aucGo').textContent = '🔨 ' + aucDraft + ' TL TEKLİF VER';
+  if (g('aucLeft')) g('aucLeft').textContent = a.me.budget - aucDraft;
+}
+function aucAdd(d) { aucSet(aucDraft + d); }
+function aucSend() { const a = S && S.auction; if (a && a.stage === 'bid' && a.me && a.me.bid === null) sock.emit('auction:bid', aucDraft); }
+function aucPurse(a, i) {
+  const p = a.players[i]; if (!p) return '';
+  return `<div class="auc-purse ${aucSide(a, i)}"><div class="auc-pn">${i === a.meIdx ? 'Sen' : esc(p.name)}</div><div class="auc-pm">💰 <b>${p.budget}</b> TL</div><div class="auc-pi">${p.won.map(w => `<span title="${esc(w.name)} · ${w.price} TL">${w.icon}</span>`).join('') || '<i>—</i>'}</div></div>`;
+}
+function aucDots(a) {
+  return `<div class="auc-dots">${Array.from({ length: a.count }, (_, i) => {
+    const e = a.log[i];
+    const c = e ? (e.winner < 0 ? 'u' : aucSide(a, e.winner)) : (i === a.index && (a.stage === 'bid' || a.stage === 'show') ? 'cur' : '');
+    return `<i class="${c}">${e ? e.icon : i + 1}</i>`;
+  }).join('')}</div>`;
+}
+function aucHint(it) {
+  if (it.mystery) return `<div class="auc-hint"><b class="mys">❓ Gizemli kutu</b><div class="mu">İçinden çok değerli de çıkabilir, değersiz de. Değeri 0–50 TL arası, tamamen şans!</div></div>`;
+  const max = 70, l = Math.min(100, 100 * it.lo / max), w = Math.min(100 - l, 100 * (it.hi - it.lo) / max);
+  return `<div class="auc-hint"><div class="auc-scale"><i style="left:${l}%;width:${w}%"></i></div><div class="auc-hl"><span>0</span><b>Tahmini değer: ${it.lo}–${it.hi} TL</b><span>70+</span></div></div>`;
+}
+function aucBidHTML(a) {
+  const it = a.item, me = a.me || { bid: null, budget: 0 }, spectator = a.meIdx < 0;
+  const key = a.index + '|' + me.budget;
+  if (aucKey !== key) { aucKey = key; aucDraft = Math.min(me.budget, Math.round((it.lo + it.hi) / 4)); }
+  aucDraft = Math.max(0, Math.min(me.budget, aucDraft));
+  const c = a.clock || { left: 0, total: 1 };
+  const foe = `<div class="auc-wait">${a.foeLocked ? '✅ Rakip teklifini kilitledi' : '<span class="dot">⏳</span> Rakip düşünüyor…'}</div>`;
+  let panel;
+  if (spectator) panel = `<div class="auc-lock" style="border-color:var(--line);background:#1e1b3a"><b style="color:var(--tx)">👀 İzliyorsun</b>${foe}</div>`;
+  else if (me.bid !== null) panel = `<div class="auc-lock">🔒 Teklifin kilitlendi<br><b>${me.bid} TL</b>${foe}<div class="mu" style="margin-top:6px">Teklifler ikiniz de verince açılır.</div></div>`;
+  else panel = `<div class="auc-bid">
+    <div class="auc-amt"><button type="button" class="auc-pm1" onclick="aucAdd(-1)">−</button><div><input id="aucNum" type="number" inputmode="numeric" min="0" max="${me.budget}" value="${aucDraft}" oninput="aucSet(this.value)"><small>TL teklif</small></div><button type="button" class="auc-pm1" onclick="aucAdd(1)">+</button></div>
+    <input id="aucRange" type="range" min="0" max="${me.budget}" step="1" value="${aucDraft}" oninput="aucSet(this.value)">
+    <div class="auc-quick"><button type="button" onclick="aucSet(0)">Pas</button><button type="button" onclick="aucAdd(-5)">−5</button><button type="button" onclick="aucAdd(5)">+5</button><button type="button" onclick="aucAdd(10)">+10</button><button type="button" onclick="aucSet(Math.round(S.auction.me.budget/2))">Yarısı</button><button type="button" onclick="aucSet(S.auction.me.budget)">Hepsi</button></div>
+    <button type="button" class="o" id="aucGo" onclick="aucSend()">🔨 ${aucDraft} TL TEKLİF VER</button>
+    <div class="mu" style="margin-top:8px;text-align:center">Fazla veren kazanır ve kendi teklifini öder. Kalan bütçen: <b id="aucLeft">${me.budget - aucDraft}</b> TL</div>${foe}</div>`;
+  return `<div class="auc-clock"><i id="aucClock" style="width:${Math.round(100 * c.left / (c.total || 1))}%"></i></div><div class="auc-sec" id="aucSec"></div>
+    <div class="auc-stage"><span class="auc-kind">${esc(it.kind)} · ${it.n}/${a.count}</span><div class="auc-ico">${it.icon}</div><div class="auc-name">${esc(it.name)}</div>${aucHint(it)}</div>${panel}`;
+}
+function aucShowHTML(a) {
+  const e = a.last; if (!e) return '';
+  const sides = [0, 1].map(i => {
+    const win = e.winner === i, lose = e.winner >= 0 && !win;
+    return `<div class="auc-side ${aucSide(a, i)}${win ? ' win' : ''}${lose ? ' lose' : ''}"><div class="n">${esc(aucWho(a, i))}</div><div class="v">${e.bids[i]}</div><div class="t">${win ? (e.coin ? '🪙 YAZI-TURA' : '🔨 KAZANDI') : ''}</div></div>`;
+  });
+  const w = e.winner >= 0 ? esc(aucWho(a, e.winner)) : '';
+  const line = e.winner < 0 ? 'İki taraf da 0 TL verdi, ürün satılmadı.'
+    : e.coin ? `🤝 Teklifler eşit! Site yazı tura attı: <b>${w}</b> kazandı, ${e.price} TL ödedi.`
+    : `<b>${w}</b> daha fazla teklif verdi ve ${e.price} TL ödedi.`;
+  const sec = e.coin ? 7.5 : 6;
+  return `<div class="auc-stage"><div style="font-size:54px">${e.icon}</div><div class="auc-name" style="margin:0">${esc(e.name)}</div></div>
+    <div class="auc-vs">${sides[0]}<div class="auc-vsx">VS</div>${sides[1]}</div>
+    <div class="auc-sold">${e.winner < 0 ? 'SATILMADI' : 'SATILDI!'}</div><p class="auc-line">${line}</p>
+    <div class="auc-next"><i style="animation-duration:${sec}s"></i></div>`;
+}
+function aucAppraiseHTML(a) {
+  const done = a.stage === 'done', judged = a.stage === 'verdict' || done;
+  const rows = Array.from({ length: a.count }, (_, i) => {
+    const r = (a.reveal || [])[i];
+    if (!r) { const e = a.log[i] || {}; return `<div class="auc-row hid"><div class="ic">${e.icon || '❔'}</div><div><div class="nm">${esc(e.name || 'Ürün')}</div><div class="sb">${e.winner >= 0 ? esc(aucWho(a, e.winner)) + ' · ' + e.price + ' TL' : 'satılmadı'}</div></div><div class="vl"><b>❔</b></div></div>`; }
+    const d = r.owner >= 0 ? r.value - r.price : null;
+    return `<div class="auc-row${!done && i === a.ap - 1 ? ' pop' : ''}"><div class="ic">${r.icon}</div><div><div class="nm">${esc(r.name)}</div><div class="sb">${r.owner >= 0 ? `<span class="${aucSide(a, r.owner)}">${esc(aucWho(a, r.owner))}</span> · ${r.price} TL ödedi` : 'satılmadı'}</div></div><div class="vl"><b>${r.value} TL</b>${d == null ? '' : `<div class="df ${d > 0 ? 'up' : d < 0 ? 'dn' : 'eq'}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</div>`}</div></div>`;
+  }).join('');
+  const mx = Math.max(120, ...(a.tally || []).map(t => t.worth));
+  const tally = `<div class="mu" style="margin-top:10px">Toplam değer = ürünlerin gerçek değeri + kalan bütçe</div><div class="auc-tally">${(a.tally || []).map((t, i) => `<div class="auc-tl ${aucSide(a, i)}"><span>${esc(aucWho(a, i))}</span><div class="bar"><i style="width:${Math.round(100 * t.worth / mx)}%"></i></div><b>${t.worth}</b></div>`).join('')}</div>`;
+  let judge = '';
+  if (judged && a.verdict) {
+    const v = a.verdict, w = v.winner;
+    const title = w < 0 ? '🤝 Berabere!' : (w === a.meIdx ? '🏆 Sen kazandın!' : '🏆 ' + esc(aucWho(a, w)) + ' kazandı!');
+    const why = v.reason === 'draw' ? 'İkiniz de aynı toplam değere ulaştınız.' : v.reason === 'budget' ? 'Toplam değer eşit çıktı; kalan bütçesi fazla olan kazandı.' : 'Ürünlerin gerçek değeri ile kalan bütçesi toplamı en yüksek olan kazanır.';
+    const sg = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
+    const cols = v.rows.map((r, i) => `<div class="${aucSide(a, i)}${w === i ? ' w' : ''}"><h4>${w === i ? '🏆 ' : ''}${esc(aucWho(a, i))}</h4><p><span>Aldığı ürün</span><b>${r.count}</b></p><p><span>Harcanan</span><b>${r.spent} TL</b></p><p><span>Ürün değeri</span><b>${r.itemsValue} TL</b></p><p><span>Kalan bütçe</span><b>${r.remaining} TL</b></p><p class="tt"><span>Toplam</span><b>${r.worth}</b></p><p><span>Kâr / zarar</span><b style="color:${r.profit >= 0 ? '#4ade80' : '#f87171'}">${sg(r.profit)}</b></p></div>`).join('');
+    const bw = (b, label) => b ? `<div class="auc-note">${label} <b>${esc(aucWho(a, b.owner))}</b> · ${b.icon} ${esc(b.name)}: ${b.price} TL'ye aldı, değeri ${b.value} TL</div>` : '';
+    judge = `<div class="auc-judge"><div class="gv">⚖️</div><div class="auc-judging out">Site gerçek değerleri tartıyor…</div>
+      <div class="auc-verdict"><div class="mu">🏛️ SİTENİN KARARI</div><div class="auc-win">${title}</div><div class="mu">${why}</div><div class="auc-cmp">${cols}</div>
+      ${v.best && v.best.value > v.best.price ? bw(v.best, '🔥 En büyük kelepir:') : ''}${v.worst && v.worst.value < v.worst.price ? bw(v.worst, '💸 En pahalı hata:') : ''}
+      ${a.commentary ? `<div class="auc-note mu">${esc(a.commentary)}</div>` : ''}</div></div>`;
+  }
+  const head = judged ? '' : `<div class="card pop" style="text-align:center"><h2 style="margin:0">🔎 Değerleme</h2><div class="mu">Açık artırma bitti. Site ürünlerin gerçek değerini tek tek açıyor…</div></div>`;
+  return `${head}${judge}${tally}<div class="auc-ap">${rows}</div>`;
+}
 function playAuction(s) {
-  const a=s.auction||{}; const rev=s.phase==='end';
-  const history=(a.history||[]).map(x=>`<div class="pl"><span>${x.icon||'📦'}</span><b>${esc(x.item)}</b><span>${esc(x.winnerName||'Satılmadı')}</span><b>${x.price?x.price+' TL':''}</b></div>`).join('');
-  if(rev) return `<div class="card pop"><h2>🔨 Açık Artırma Sonuçları</h2><p>${esc(a.commentary||'Açık artırma tamamlandı.')}</p>${(a.players||[]).map(x=>`<div class="pl"><b>${esc(x.name)}</b><span>${x.spent} TL harcadı · ${x.remaining} TL kaldı</span><b>${x.value} değer puanı</b></div>`).join('')}</div><div class="card"><h3>Satın alınan ürünler</h3>${history}</div>${board(s)}`;
-  const item=a.item||{}; const submitted=Boolean(a.submitted); const own=a.me||{};
-  return `${specialHeader(s,'Açık Artırma')}<div class="card pop"><div class="row" style="justify-content:space-between"><b>💰 Bütçen</b><b style="font-size:22px">${own.budget??20} TL</b></div><div class="mu">Ürün ${a.index+1}/8 · Teklifler gizlidir · Gerçek para kullanılmaz</div><div style="font-size:54px;text-align:center;margin:14px">${item.icon||'📦'}</div><h2 style="text-align:center">${esc(item.name||'Ürün')}</h2><p class="mu" style="text-align:center">Bu ürünün gerçek oyun değeri gizli. Stratejik teklif ver.</p>${submitted?'<div class="card">✅ Teklifin kaydedildi. Rakibin teklif vermesi bekleniyor.</div>':`<label for="auctionBid">Teklifin (0–${own.budget??20} sanal TL)</label><input id="auctionBid" type="number" min="0" max="${own.budget??20}" step="1" value="1"><button class="o" onclick="sock.emit('auction:bid',Number(document.getElementById('auctionBid').value))">TEKLİFİ GÖNDER</button>`}</div><div class="card"><h3>Önceki satışlar</h3>${history||'<p class="mu">Henüz satış yapılmadı.</p>'}</div>${board(s)}`;
+  const a = s.auction; if (!a) return '<div class="card">Açık artırma hazırlanıyor…</div>';
+  const done = a.stage === 'done', live = a.stage === 'bid' || a.stage === 'show';
+  const head = done ? '' : `${mixBanner(s)}<div class="mu">🔨 Açık Artırma · ${live ? 'Ürün ' + (a.index + 1) + '/' + a.count : 'Değerleme'}</div><div class="auc-top">${aucPurse(a, 0)}${aucPurse(a, 1)}</div>${aucDots(a)}`;
+  const body = a.stage === 'bid' ? aucBidHTML(a) : a.stage === 'show' ? aucShowHTML(a) : aucAppraiseHTML(a);
+  return `<div class="auc${done ? ' noanim' : ''}">${head}${body}</div>`;
 }
 
 
@@ -2230,6 +2429,7 @@ function tick() {
   if (!S || S.phase !== 'question' || document.hidden) return;
   if ($('nf')) { const na = S.q && (S.q.film ? S.q.film.nextAt : S.q.nextAt); const nx = na ? Math.ceil((na - (Date.now() + skew)) / 1000) : 0; const np = $('nf').dataset.np; $('nf').textContent = nx > 0 ? 'Sıradaki kare: ' + nx + ' sn' + (np ? ' · ' + np + ' puan' : '') : 'Son kare'; }
   if (S.game === 'battleship' && S.bs && $('bsClock')) { const c = S.bs.clock || {}, bl = Math.max(0, (c.left || 0) - (Date.now() - at)); $('bsClock').style.width = (c.total ? Math.min(100, 100 * bl / c.total) : 0) + '%'; $('bsSec').textContent = Math.ceil(bl / 1000) + ' sn'; }
+  if (S.game === 'auction' && S.auction && S.auction.clock && $('aucClock')) { const c = S.auction.clock, al = Math.max(0, (c.left || 0) - (Date.now() - at)); $('aucClock').style.width = (c.total ? Math.min(100, 100 * al / c.total) : 0) + '%'; if ($('aucSec')) $('aucSec').textContent = Math.ceil(al / 1000) + ' sn'; }
   const l = Math.max(0, S.left - (Date.now() - at));
   if ($('t')) { const seconds=Math.ceil(l/1000); $('t').textContent = seconds + ' sn'; $('t').classList.toggle('timer-urgent',seconds<=3); }
   if ($('bar')) $('bar').classList.toggle('urgent',Math.ceil(l/1000)<=3);
@@ -2449,5 +2649,6 @@ draw();
 <script src="/arena.js"></script>
 <script src="/fx.js"></script>
 <script src="/react.js"></script>
+<script src="/fit.js"></script>
 </body>
 </html>
