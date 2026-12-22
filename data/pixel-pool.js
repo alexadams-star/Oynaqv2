@@ -37,6 +37,25 @@ const RAW = [
   ['Oyuncular', 'easy', 'Jim Carrey, Rowan Atkinson, Vin Diesel, Bruce Willis, Julia Roberts, Nicole Kidman, Sandra Bullock, Kate Winslet, Gal Gadot, Henry Cavill, Tom Holland, Zendaya, Margot Robbie, Chris Hemsworth, Ryan Gosling'],
   ['Sporcular', 'easy', 'Cristiano Ronaldo, Lionel Messi, Conor McGregor, Zlatan Ibrahimović, Naim Süleymanoğlu, Halil Mutlu, Kobe Bryant, Tiger Woods, Michael Schumacher, Max Verstappen'],
   ['Ünlü İsimler', 'easy', 'Elon Musk, Steve Jobs, Bill Gates, Mark Zuckerberg, Jeff Bezos, Barack Obama, Oprah Winfrey, Orhan Pamuk, Aziz Sancar']
+  ,
+  // v23: yeni tanınmış kişi, karakter ve hayvanlar (Vikipedi makale başlıklarıyla)
+  ['Futbolcular', 'easy', 'Ronaldinho, Zinedine Zidane, Diego Maradona, David Beckham, Son Heung-min, Robin van Persie, Ángel Di María, Raheem Sterling, Phil Foden, Bukayo Saka'],
+  ['Futbolcular', 'medium', 'Mauro Icardi, Dries Mertens, Victor Osimhen, Fernando Muslera, Sadio Mané, Paulo Dybala, Florian Wirtz, Jamal Musiala, Declan Rice, Pedri, Merih Demiral, Kenan Yıldız, Ferdi Kadıoğlu, Kerem Aktürkoğlu, Cengiz Ünder'],
+  ['Şarkıcılar', 'easy', 'Beyoncé, Eminem, Post Malone, Bad Bunny, Doja Cat, Travis Scott, Lana Del Rey, Shawn Mendes, Charlie Puth, Hande Yener, Mustafa Ceceli, Gökhan Özen'],
+  ['Şarkıcılar', 'medium', 'Emre Aydın, Cem Adrian, Haluk Levent, Sibel Can, Ferdi Tayfur, İbrahim Tatlıses, Orhan Gencebay, Zeki Müren, Bülent Ersoy'],
+  ['Oyuncular', 'easy', 'Ryan Gosling, Emma Watson, Daniel Radcliffe, Emma Stone, Chris Hemsworth, Chris Pratt, Dwayne Johnson, Robert Pattinson, Tom Cruise, Denzel Washington, Meryl Streep, Jennifer Aniston, Matthew McConaughey, Christian Bale, Joaquin Phoenix, Matt Damon, Ben Affleck, Millie Bobby Brown'],
+  ['Oyuncular', 'medium', 'Tuba Büyüküstün, Kerem Bürsin, Engin Altan Düzyatan, Hazal Kaya, Yılmaz Erdoğan, Ata Demirer, Kadir İnanır, Fatma Girik, Hülya Koçyiğit, Adile Naşit, Müjde Ar, Demet Akbağ, Florence Pugh, Anya Taylor-Joy, Jason Momoa'],
+  ['Sporcular', 'easy', 'Carlos Alcaraz, Simone Biles, Giannis Antetokounmpo, Luka Dončić, Nikola Jokić, Kevin Durant, Tom Brady, Charles Leclerc, Lando Norris, Fernando Alonso, Sebastian Vettel, Valentino Rossi'],
+  ['Sporcular', 'medium', 'Mete Gazoz, Yusuf Dikeç, Kenan Sofuoğlu, Hidayet Türkoğlu, Mehmet Okur, Cedi Osman, Alperen Şengün, Eliud Kipchoge, Magic Johnson, Larry Bird'],
+  ['Hayvanlar', 'easy', 'Meerkat=Mirket|Surikat, Red panda=Kırmızı panda, Orangutan, Sloth=Tembel hayvan, Greater flamingo=Flamingo, Indian peafowl=Tavus kuşu|Tavus, Bald eagle=Kartal|Kel kartal, Toucan=Tukan, Walrus=Mors, Capybara=Kapibara, Alpaca=Alpaka, Llama=Lama, Raccoon=Rakun, Orca=Katil balina|Orka, Seahorse=Denizatı, Octopus=Ahtapot'],
+  ['Hayvanlar', 'medium', 'Axolotl=Aksolotl|Aksolot, Sea otter=Su samuru, Fennec fox=Çöl tilkisi, Snow leopard=Kar leoparı, Humpback whale=Kambur balina, Great white shark=Beyaz köpekbalığı|Köpekbalığı, Jellyfish=Denizanası, Rhinoceros=Gergedan'],
+  ['Oyun ve Animasyon', 'easy', 'Mickey Mouse=Miki Fare|Mickey, Donald Duck=Donald Duck|Donald, Bugs Bunny, Winnie-the-Pooh=Winnie the Pooh|Pooh, Stitch (Lilo & Stitch)=Stitch, Homer Simpson=Homer Simpson|Homer, Bart Simpson=Bart Simpson|Bart, Peppa Pig, Scooby-Doo, Garfield, Snoopy, Pac-Man'],
+  ['Oyun ve Animasyon', 'medium', 'Naruto Uzumaki=Naruto, Goku=Goku|Son Goku, Monkey D. Luffy=Luffy, Charizard, Eevee, Yoshi, Bowser, Tom and Jerry'],
+  ['Bilim ve Uzay', 'easy', 'Uranus=Uranüs, Neptune=Neptün, Venus=Venüs, Mercury (planet)=Merkür, Sun=Güneş, Milky Way=Samanyolu, International Space Station=Uzay İstasyonu|ISS, Hubble Space Telescope=Hubble Uzay Teleskobu|Hubble, Rainbow=Gökkuşağı, Aurora=Kutup ışığı|Aurora'],
+  ['Türk Sineması', 'medium', 'Recep İvedik, Hababam Sınıfı, Organize İşler'],
+  ['Türkiye Pop Kültürü', 'easy', 'Acun Ilıcalı, Okan Bayülgen, Müge Anlı'],
+  ['Ünlü İsimler', 'easy', 'Kim Kardashian, Kylie Jenner, MrBeast, PewDiePie, Tim Cook, Sundar Pichai, Neil deGrasse Tyson, Malala Yousafzai, Greta Thunberg'],
+  ['Film ve Dizi', 'medium', 'Walter White, Sherlock Holmes, Gandalf, Superman, Wonder Woman, Harley Quinn']
 ];
 const items = [];
 for (const [c, d, list] of RAW) {
