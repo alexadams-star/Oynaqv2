@@ -401,11 +401,12 @@ const visitors = require('./visitors');
 const awards = require('./awards');
 const laser = require('./laser');
 const duel321 = require('./duel321');
-const MIX_ALLOWED = new Set(['tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
+const routeGame = require('./route-game');
+const MIX_ALLOWED = new Set(['rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
 const MIX_FORBIDDEN = new Set(['quoridor', 'quoridor4', 'codenames', 'werewolf', 'imposter', 'tabu']);
 const ALL_GAMES = new Set([
   'quoridor', 'quoridor4',
-  'duel321',
+  'duel321', 'rota',
   'tf', 'closest', 'priceguess', 'comparison', 'guessarena', 'quiz', 'liar', 'wyr', 'ml', 'emoji',
   'codenames', 'werewolf', 'imposter', 'song', 'songburst', 'film', 'pixel', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks',
   'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'tabu', 'auction', 'celebrityage', 'careerpath', 'battleship'
@@ -481,7 +482,7 @@ const clamp = (v, a, b, d) => {
   return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d;
 };
 // Kendi sabit süresi olan oyunlar: lobideki "Tur süresi" ve zorluk çarpanı bunları etkilemez.
-const OWN_TIME_SEC = { film: 23, pixel: 45, wordle: 90 };
+const OWN_TIME_SEC = { film: 23, pixel: 25, wordle: 90, rota: routeGame.SEC };
 const OWN_TIME_GAMES = new Set([...Object.keys(OWN_TIME_SEC), 'careerpath', 'mastermind', 'bigger', 'timefeel', 'needlestop']);
 const diffSec = (baseSec, diff) => {
   if (diff === 'easy') return Math.min(90, Math.round(baseSec * 1.25));
@@ -628,14 +629,15 @@ function getActiveDifficulty(r) {
 }
 
 // Üst üste doğru cevap serisi: 3 ve üzeri her doğruda +50 puan (yalnızca bireysel modda).
-const SERIES_GAMES = new Set(['tf','quiz','comparison','liar','animation','records','proverb','quote','plate','yks','logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe','shadetile','locationmemory','lasermirrors','emoji','song','songburst','film','pixel','careerpath','wordle','kelimelik']);
+const SERIES_GAMES = new Set(['rota','tf','quiz','comparison','liar','animation','records','proverb','quote','plate','yks','logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe','shadetile','locationmemory','lasermirrors','emoji','song','songburst','film','pixel','careerpath','wordle','kelimelik']);
 function applyStreaks(r, g, q) {
   if (r.mode === 'team' || !SERIES_GAMES.has(g) || q.skipped || q.title === 'Kaynak bulunamadı') return [];
   const media = ['emoji','song','songburst','film','pixel','careerpath'].includes(g);
   const hot = [];
   for (const p of r.players.values()) {
     const a = r.ans.get(p.id);
-    const ok = g === 'wordle' ? Boolean(r.wordle && r.wordle.solved.has(p.id))
+    const ok = g === 'rota' ? Boolean(r.route && r.route.solved.has(p.id))
+      : g === 'wordle' ? Boolean(r.wordle && r.wordle.solved.has(p.id))
       : g === 'kelimelik' ? Boolean(r.kelimelik && r.kelimelik.solved.has(p.id))
       : Boolean(a && (media ? a.ok : a.v === q.v));
     p.streak = ok ? (p.streak || 0) + 1 : 0;
@@ -1047,7 +1049,7 @@ pushNew(PRICE_GUESS_BANK, v24Content.PRICE);
 pushNew(yksBank, v24Content.YKS);
 
 const QCAT_BANK = { priceguess: null, tf: 'TF_BANK', closest: 'CLOSEST_BANK', quiz: 'QUIZ_BANK', liar: 'LIAR_BANK', wyr: 'WYR_BANK', ml: 'ML_BANK', emoji: 'EMOJI_BANK', yks: null };
-const gameCats = g => (g === 'priceguess' ? PRICE_GUESS_BANK : g === 'pixel' ? pixelPool : g === 'yks' ? yksBank : bank[QCAT_BANK[g]] || []).map(x => x.c);
+const gameCats = g => g === 'rota' ? Object.keys(routeGame.CATS) : (g === 'priceguess' ? PRICE_GUESS_BANK : g === 'pixel' ? pixelPool : g === 'yks' ? yksBank : bank[QCAT_BANK[g]] || []).map(x => x.c);
 function sanitizeCats(arr, game) {
   if (!Array.isArray(arr)) return [];
   const ok = new Set(gameCats(game));
@@ -1459,6 +1461,9 @@ function startRound(r) {
     r.q = { t: item.t, o: item.o, v: item.v, x: item.x, c: item.c, u: '' };
   } else if (['logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe'].includes(gameId)) {
     return startVisualRound(r, gameId, sec, diff);
+  } else if (gameId === 'rota') {
+    r.route = routeGame.create(r.cfg.cats, diff, r.usedKeys);
+    r.q = { t: 'Rotayı tamamla', c: r.route.cat };
   } else if (gameId === 'wordle') {
     const requested = clamp(r.cfg.wordLength, 4, 7, 5);
     const pool = (newGames.WORDS[diff] || newGames.WORDS.medium).filter(w => [...w].length === requested);
@@ -1552,7 +1557,7 @@ async function startVisualRound(r, gameId, sec, diff) {
   const pools = { logo: visualGames.LOGOS, celebrity: [...visualGames.PEOPLE_TR, ...visualGames.PEOPLE_WORLD], celebritytr: visualGames.PEOPLE_TR, celebrityworld: visualGames.PEOPLE_WORLD, celebmerge: [...visualGames.PEOPLE_TR, ...visualGames.PEOPLE_WORLD], footballer: visualGames.FOOTBALLERS, clublogo: visualGames.CLUBS, flag: visualGames.FLAGS, universe: visualGames.UNIVERSE };
   const pool = gameId === 'universe' ? openPool(r, pools.universe) : pools[gameId];
   if (gameId === 'celebmerge') {
-    const candidates = shuffle([...pool]);
+    const candidates = shuffle(pool.filter(x => !(r.mergeBad && r.mergeBad.has(x.id))));
     let pair = null;
     for (let i = 0; i < Math.min(10, candidates.length) && !pair; i++) {
       const first = candidates[i];
@@ -1587,9 +1592,11 @@ async function startVisualRound(r, gameId, sec, diff) {
     // Seçeneklerden tam olarak bir ünlüyü içerenler yarım puan alır.
     const names = [pair.first.answer, pair.second.answer];
     const partial = labels.map(l => l !== correctLabel && l.split(' + ').filter(n => names.includes(n)).length === 1);
-    r.q = { t: 'Bu portre hangi iki ünlünün yüzünden oluşuyor?', c: 'Sol/üst yüz ve sağ/alt yüz farklı ünlülere ait. Görünümü değiştirerek incele.', images: [pair.imgA, pair.imgB], o: labels, v: labels.indexOf(correctLabel), names, partial, x: `Doğru cevap: ${correctLabel} · Yalnızca birini doğru bilenler yarım puan alır.` };
-    r.activeSec = sec; r.deadline = Date.now() + sec * 1000;
-    r.timer = setTimeout(() => reveal(r), sec * 1000 + 300);
+    // İlk açılışta yüz tanıma modeli indiği için birkaç saniye ek süre.
+    const msec = sec + 8;
+    r.q = { t: 'Bu yüz hangi iki ünlünün karışımı?', c: 'İki ünlünün yüzü tek bir yüzde harmanlandı.', images: [pair.imgA, pair.imgB], ids: [pair.first.id, pair.second.id], mid: token, o: labels, v: labels.indexOf(correctLabel), names, partial, x: `Doğru cevap: ${correctLabel} · Yalnızca birini doğru bilenler yarım puan alır.` };
+    r.activeSec = msec; r.deadline = Date.now() + msec * 1000;
+    r.timer = setTimeout(() => reveal(r), msec * 1000 + 300);
     push(r); return;
   }
   let item = null, image = null;
@@ -1718,7 +1725,7 @@ async function startMediaRound(r, gameId, sec, diff) {
         seek: pinned ? 0 : crypto.randomInt(Math.max(1, 29 - clipSec)), playAt: Date.now() + 3000
       };
     } else if (gameId === 'pixel') {
-      const stepMs = Math.max(900, Math.floor((sec * 1000) / 7));
+      const stepMs = Math.max(900, Math.floor((sec * 1000) / 6));
       q = {
         t: '🧩 Pikseller açıldıkça kim olduğunu bul!', c: item.c, u: '',
         filmId: item.id, title: item.name, year: '', answers: item.ans,
@@ -1916,6 +1923,15 @@ function reveal(r) {
     }
     revVal = target;
     revExtra = kind === 'balls' ? 'Ekranda gösterilen toplam top sayısı.' : kind === 'trajectory' ? 'Topun düştüğü yatay konum.' : kind === 'angle' ? 'Hedef çubuğun açısı.' : 'Gerçek kesim yüzdesi.';
+  } else if (g === 'rota' && r.route) {
+    const rt = r.route;
+    for (const p of r.players.values()) {
+      const win = rt.solved.get(p.id);
+      const pts = routeGame.points(rt, p.id) + (win ? speedBonus(r, { t: win.time }, 100) : 0);
+      givePoints(r, p, pts);
+      rows.push({ n: p.name, av: p.av, v: win ? `${win.count} tahminde tamamladı` : 'Tamamlayamadı', pts });
+    }
+    revVal = `${rt.path.length - 2} adımlık rota`; revExtra = '';
   } else if (g === 'wordle' && r.wordle) {
     const solved = [...r.wordle.solved.entries()].sort((a,b) => a[1].time - b[1].time);
     solved.forEach(([pid, data], idx) => { const p = r.players.get(pid); if (!p) return; const pts = Math.max(50, 220 - idx * 35 - (data.attempt - 1) * 10); givePoints(r,p,pts); rows.push({n:p.name,av:p.av,v:`${data.attempt}. denemede`,pts}); });
@@ -2082,7 +2098,7 @@ function reveal(r) {
   }
 
   push(r);
-  r.timer = setTimeout(nextAction, g === 'bagdastirici' ? 15000 : g === 'bigger' ? 10000 : 6500);
+  r.timer = setTimeout(nextAction, g === 'bagdastirici' ? 15000 : g === 'bigger' || g === 'rota' ? 10000 : 6500);
 }
 
 // ---- Açık Artırma: ürün başına teklif → sonuç → değerleme → kararı site verir ----
@@ -2446,7 +2462,11 @@ function buildView(r, p) {
       base.q = { t: r.q.t, c: r.q.c || '', loading: true };
     } else if (['logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe'].includes(r.game) && r.q) {
       base.q = { t: r.q.t, c: r.q.c, o: r.q.o, image: r.q.image || '', images: r.q.images || null, x: r.phase === 'reveal' ? (r.q.x || '') : '' };
+      if (r.game === 'celebmerge') base.q.mid = r.q.mid;
       if (r.game === 'celebmerge' && r.phase === 'reveal') base.q.names = r.q.names || null;
+    } else if (r.game === 'rota' && r.q && r.route) {
+      base.route = routeGame.view(r.route, p.id, r.phase === 'reveal');
+      base.q = { t: r.q.t, c: r.q.c };
     } else if (r.game === 'wordle' && r.q && r.wordle) {
       base.wordle = { length: r.q.length, maxAttempts: r.wordle.maxAttempts, guesses: r.wordle.guesses.get(p.id) || [], solved: r.wordle.solved.has(p.id), solvedCount: r.wordle.solved.size, playerCount: r.players.size };
       base.q = { t: r.q.t, c: r.q.c, length: r.q.length };
@@ -2564,6 +2584,7 @@ function sendFile(req, res, file, type) {
 const srv = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
   if (urlPath === '/ziyaretciler') return visitors.page(req, res);
+  if (routeGame.serve(req, res, urlPath)) return;
   if (urlPath === '/quoridor.html') visitors.view(req, 'Quoridor sayfası');
   if (urlPath === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -2617,12 +2638,12 @@ const srv = http.createServer((req, res) => {
       filmCount: filmGame.catalog.length,
       visualCounts: { logos: visualGames.LOGOS.length, turkishCelebrities: visualGames.PEOPLE_TR.length, foreignCelebrities: visualGames.PEOPLE_WORLD.length, celebrityMergePool: visualGames.PEOPLE_TR.length + visualGames.PEOPLE_WORLD.length, footballers: visualGames.FOOTBALLERS.length, clubLogos: visualGames.CLUBS.length, flags: visualGames.FLAGS.length, universe: visualGames.UNIVERSE.length },
       tmdb: filmGame.engine.configured(),
-      qCats: Object.fromEntries(Object.keys(QCAT_BANK).map(g => [g, [...new Set(gameCats(g))]])),
+      qCats: Object.fromEntries([...Object.keys(QCAT_BANK), 'rota'].map(g => [g, [...new Set(gameCats(g))]])),
       pixelCats: [...new Set(pixelPool.map(x => x.c))],
       pixelCount: pixelPool.length,
     }));
   }
-  const staticFiles = { '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript' };
+  const staticFiles = { '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript' };
   const reqPath = req.url.split('?')[0];
   if (staticFiles[reqPath]) {
     return sendFile(req, res, path.join(__dirname, reqPath.slice(1)), staticFiles[reqPath] + '; charset=utf-8');
@@ -3198,6 +3219,18 @@ function setupSocket(s) {
     finalizeImposterResult(r, !guessedCorrectly);
   });
 
+  const routeNext = r => { if ([...r.players.values()].every(x => x.on === false || routeGame.done(r.route, x.id))) reveal(r); else push(r); };
+  s.on('rota:guess', raw => {
+    const [r, p] = me(s); if (!r || r.phase !== 'question' || r.game !== 'rota' || !r.route) return;
+    const error = routeGame.guess(r.route, p.id, clean(raw, 40));
+    if (error) return s.emit('toast', error);
+    routeNext(r);
+  });
+  s.on('rota:hint', () => {
+    const [r, p] = me(s); if (!r || r.phase !== 'question' || r.game !== 'rota' || !r.route || routeGame.done(r.route, p.id)) return;
+    r.route.hints.add(p.id); push(r);
+  });
+
   s.on('wordle:guess', raw => {
     const [r,p] = me(s); if (!r || r.phase !== 'question' || r.game !== 'wordle' || !r.wordle || r.wordle.solved.has(p.id)) return;
     const guess = clean(raw, 12).toLocaleUpperCase('tr-TR');
@@ -3308,10 +3341,24 @@ function setupSocket(s) {
     if (r && r.phase === 'question' && r.game === 'bigger' && !r.ans.has(akey(r, p)) && n >= r.gk.ref / 10.001 && n <= r.gk.ref * 10.001) r.gk.draft.set(p.id, n);
   });
 
+  // Kurucunun cihazı bir fotoğrafta uygun yüz bulamazsa aynı tur başka ikiliyle yeniden kurulur.
+  s.on('merge:fail', v => {
+    const [r, p] = me(s);
+    if (!r || r.host !== p.id || r.phase !== 'question' || r.game !== 'celebmerge' || !r.q || !r.q.ids || !v || v.mid !== r.q.mid) return;
+    const key = String(r.round);
+    if (r.mergeTry !== key) { r.mergeTry = key; r.mergeTries = 0; }
+    if (++r.mergeTries > 4) return;
+    r.mergeBad = r.mergeBad || new Set();
+    const bad = Array.isArray(v.bad) ? v.bad : [];
+    r.q.ids.forEach((id, i) => { if (bad.includes(i)) r.mergeBad.add(id); });
+    clearTimeout(r.timer); r.ans.clear();
+    startVisualRound(r, 'celebmerge', Math.max(10, r.activeSec - 8), r.cfg.difficulty).catch(e => console.error('[merge]', e && e.message));
+  });
+
   s.on('answer', v => {
     const [r, p] = me(s);
     if (!r || r.phase !== 'question') return;
-    if (['codenames', 'werewolf', 'imposter', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4'].includes(r.game)) return;
+    if (['codenames', 'werewolf', 'imposter', 'rota', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4'].includes(r.game)) return;
 
     if (r.game === 'duel321') {
       const guess = clean(v, 60);

@@ -365,12 +365,8 @@ button.startbar{animation:sbglow 2.6s ease-in-out infinite}
 @keyframes bgGrow{from{width:0!important}}
 @media(max-width:360px){.bg-card{min-height:170px}.bg-card b{font-size:13.5px}}
 /* Ünlü Yüzü Birleştir */
-.merge-modes{display:flex;gap:6px;margin:6px 0}
-.merge-modes button{flex:1;min-height:40px;margin:0;padding:6px 4px;font-size:13px;background:#2b2354;box-shadow:none;border:1px solid rgba(167,139,250,.2)}
-.merge-modes button.on{background:linear-gradient(135deg,#9b6dff,#7c4ddb);border-color:transparent}
-.merge-fallback{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;z-index:2}
-.merge-fallback[hidden]{display:none}
-.merge-fallback img{position:static;width:100%;height:100%;object-fit:cover}
+.merge-status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:#fff;z-index:2}
+.merge-status[hidden]{display:none}
 .merge-reveal{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .merge-reveal figure{margin:0;text-align:center;font-size:12.5px;color:var(--mu)}
 .merge-reveal img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center 20%;border-radius:14px;border:2px solid #22c55e;display:block;margin-bottom:5px}
@@ -608,6 +604,7 @@ button.auc-pm1{width:54px;height:54px;min-height:0;padding:0;font-size:28px;bord
 </style>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/game-art.js"></script>
+<script src="/route.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -777,7 +774,8 @@ const GAMES = [
   ['songburst', '🎧', 'Nakarattan Şarkıyı Bil', '0,1 · 0,5 · 1 · 2 saniyelik kesitler', '2+ kişi · ~4 dk', 'Nakaratın çok kısa parçaları her aşamada iki kez çalar. İlk aşamada bilen en yüksek puanı alır.'],
   ['song', '🎵', 'Şarkıyı İlk Sen Bil!', 'Kısa dinletiden doğru şarkıyı 4 şık arasından bul', '2+ kişi · ~6 dk', 'Çalan parçayı dinle; aynı sanatçının dört şarkısı arasından doğru olanı seç. İlk doğru cevap daha çok puan kazandırır.'],
   ['film', '🎞️', 'Kareden Filmi Bil', 'Gerçek film karelerinden filmi tahmin et', '2+ kişi · ~6 dk', 'Farklı sahneler sırayla açılır; erken karede bilen en yüksek puanı alır.'],
-  ['pixel', '🧩', 'Pikseli Aç', 'Pikseller açıldıkça tek tahminde bul', '2+ kişi · ~6 dk', 'Görsel başta çok pikselli gelir, zamanla netleşir. Tek tahmin hakkın var; doğru cevabı erken bulan daha çok puan alır.'],
+  ['pixel', '🧩', 'Pikseli Aç', 'Pikseller açıldıkça tek tahminde bul', '2+ kişi · ~4 dk', 'Görsel başta çok pikselli gelir, zamanla netleşir. Tek tahmin hakkın var; doğru cevabı erken bulan daha çok puan alır.'],
+  ['rota', '🗺️', 'Rota Bul', 'İki yeri komşulardan bağla', '1+ kişi · ~8 dk', 'İki ülke ya da iki il verilir. Komşuları tahmin ederek ikisi arasında kesintisiz bir yol kur. Az tahminle ve hızlı tamamlayan çok puan alır.'],
   ['wordle', '🟩', 'Wordle', 'Herkes aynı kelimeyi çözer', '2+ kişi · ~4 dk', 'Aynı gizli Türkçe kelimeyi en fazla 6 denemede bul. Yeşil doğru konumu, sarı kelimedeki harfi gösterir.'],
   ['kelimelik', '🔤', 'Kelimelik', 'Açılan harflerden kelimeyi kap', '2+ kişi · ~3 dk', 'Harfler sırayla açılır; istediğin an tahmin gönder. İlk doğru bilen en yüksek puanı alır.'],
   ['bagdastirici', '🧩', 'Bağdaştırıcı', 'Ortak bağlantıyı bul', '2+ kişi · ~4 dk', 'Birbiriyle ilişkili kelimeleri ortak bir kavramla bağla. Hazır cevaplar ve oda sahibi değerlendirmesi kullanılır.'],
@@ -796,7 +794,7 @@ const GAMES = [
   ['celebrity', '🌟', 'Ünlüyü Tanı', 'Türk ve yabancı ünlüler', '2+ kişi · ~5 dk', 'Fotoğraftaki Türk veya yabancı ünlünün kim olduğunu seç.'],
   ['celebritytr', '🇹🇷', 'Türk Ünlüyü Tanı', 'Türk oyuncu, şarkıcı ve tanınmış kişiler', '2+ kişi · ~5 dk', 'Fotoğraftaki Türk ünlünün kim olduğunu bul.'],
   ['celebrityworld', '🌍', 'Yabancı Ünlüyü Tanı', 'Dünyaca tanınan yıldızlar', '2+ kişi · ~5 dk', 'Fotoğraftaki yabancı ünlünün kim olduğunu bul.'],
-  ['celebmerge', '🧑‍🤝‍🧑', 'Ünlü Yüzü Birleştir', 'İki ünlünün yüzü tek portrede', '2+ kişi · ~5 dk', 'Portrede iki ünlünün yüzü birleştirilmiştir. Yarım yüz, üst-alt veya harman görünümüne geçerek incele ve 4 seçenekten doğru ikiliyi bul. Yalnızca bir ünlüyü doğru bilenler yarım puan alır.'],
+  ['celebmerge', '🧑‍🤝‍🧑', 'Ünlü Yüzü Birleştir', 'İki ünlü, tek yüz', '2+ kişi · ~5 dk', 'İki ünlünün yüz hatları harmanlanıp tek bir yüz yapılır. 4 seçenekten doğru ikiliyi bul. Yalnızca bir ünlüyü doğru bilenler yarım puan alır.'],
   ['yks', '🎓', 'YKS Bilgi Arenası', 'TYT ve AYT ezber soruları', '2+ kişi · ~6 dk', 'TYT/AYT biyoloji ile TYT Türkçe yazım ve noktalama konularından soruları cevapla.'],
   ['footballer', '⚽', 'Futbolcuyu Tanı', 'Efsaneler ve yıldız futbolcular', '2+ kişi · ~5 dk', 'Fotoğraftaki futbolcuyu 4 seçenek arasından bul.'],
   ['clublogo', '🏟️', 'Futbol Kulübü Logosunu Tanı', 'Türk ve yabancı futbol kulüplerinin armaları', '2+ kişi · ~5 dk', 'Gösterilen kulüp armasının hangi takıma ait olduğunu 4 seçenek arasından bul.'],
@@ -823,7 +821,7 @@ const GAMES = [
 const GN = Object.fromEntries(GAMES.map(g => [g[0], g[2]]));
 const GE = Object.fromEntries(GAMES.map(g => [g[0], g[1]]));
 // Kendi sabit süresi olan oyunlar: lobideki "Tur süresi" ayarı bunları etkilemez (sunucudaki OWN_TIME_SEC ile aynı).
-const OWN_TIME = { film: 'kare başına 4,5 sn (~23 sn)', pixel: '45 sn', wordle: '90 sn', careerpath: 'kulüp sayısına göre ~30–45 sn', songburst: 'kesit uzunluklarına göre', mastermind: '2 dk', bigger: '30 sn', timefeel: 'hedef süreye göre', needlestop: '14 sn', auction: 'ürün başına 25 sn (~5 dk)', battleship: '~10 dk' };
+const OWN_TIME = { film: 'kare başına 4,5 sn (~23 sn)', pixel: '25 sn', wordle: '90 sn', rota: '2 dk', careerpath: 'kulüp sayısına göre ~30–45 sn', songburst: 'kesit uzunluklarına göre', mastermind: '2 dk', bigger: '30 sn', timefeel: 'hedef süreye göre', needlestop: '14 sn', auction: 'ürün başına 25 sn (~5 dk)', battleship: '~10 dk' };
 function timeSetting(sel) {
   const own = Object.keys(OWN_TIME);
   const timeSel = sel('time', [[10, 'Tur süresi: 10 sn'], [15, 'Tur süresi: 15 sn'], [20, 'Tur süresi: 20 sn'], [30, 'Tur süresi: 30 sn']]);
@@ -842,7 +840,7 @@ const amHint = () => {
   if (cfg.answerMode === 'open') return AM_OPEN.has(g) ? 'Şıklar gizlenir; cevabı yazarsın. Yanlış tahminde kısa bekleme olur (en fazla 3 hak; Kareden Filmi Bil’de 6).' : AM_OPTS.has(g) ? 'Bu oyun zaten şıksız.' : '';
   return '';
 };
-const K = { duel321: 'txt', celebrityage: 'num', careerpath: 'txt', uniqueanswer: 'txt', shadetile: 'opt', mastermind: 'txt', lightsout: 'txt', smallestunique: 'num', locationmemory: 'opt', lasermirrors: 'opt', fillvessel: 'num', timefeel: 'num', needlestop: 'num', different: 'txt', guessarena: 'num', closest: 'num', priceguess: 'num', comparison: 'opt', emoji: 'txt', song: 'opt', songburst: 'opt', film: 'txt', pixel: 'txt', kelimelik: 'txt', bagdastirici: 'txt', yks: 'opt', nadir: 'opt', tabu: 'txt', bigger: 'opt', animation: 'opt', records: 'opt' };
+const K = { rota: 'txt', duel321: 'txt', celebrityage: 'num', careerpath: 'txt', uniqueanswer: 'txt', shadetile: 'opt', mastermind: 'txt', lightsout: 'txt', smallestunique: 'num', locationmemory: 'opt', lasermirrors: 'opt', fillvessel: 'num', timefeel: 'num', needlestop: 'num', different: 'txt', guessarena: 'num', closest: 'num', priceguess: 'num', comparison: 'opt', emoji: 'txt', song: 'opt', songburst: 'opt', film: 'txt', pixel: 'txt', kelimelik: 'txt', bagdastirici: 'txt', yks: 'opt', nadir: 'opt', tabu: 'txt', bigger: 'opt', animation: 'opt', records: 'opt' };
 const AVATARS = ['🦊','🐼','🐸','🦄','🐙','🐯','🐵','🦁','🐨','🐧','🐲','🐺','🐹','🐻','🐰','🦋','🐢','🐬','🦖'];
 let selectedAvatar = (()=>{try{return localStorage.getItem('avatar')||'🦊'}catch(e){return '🦊'}})();
 function chooseAvatar(a){selectedAvatar=a;try{localStorage.setItem('avatar',a)}catch(e){};draw();}
@@ -1291,7 +1289,7 @@ function setGameGroup(group){ activeGameGroup=group; activeGameCat='all'; draw()
 function setGameCat(id){ activeGameCat=id; draw(); }
 function setGameQuery(v){ gameQuery=v; draw(); }
 const GAME_CATS = [
-  ['bilgi',  '🧠', 'Bilgi & Tahmin',        '#8b5cf6', ['tf','quiz','liar','closest','priceguess','comparison','guessarena','records','yks','plate','flag']],
+  ['bilgi',  '🧠', 'Bilgi & Tahmin',        '#8b5cf6', ['tf','quiz','liar','closest','priceguess','comparison','guessarena','records','yks','plate','flag','rota']],
   ['sosyal', '🎭', 'Sosyal & Eğlenceli',    '#ec4899', ['wyr','ml','survey','nadir','different','uniqueanswer','palavra','imposter','werewolf','codenames','tabu']],
   ['film',   '🎬', 'Film, Dizi & Ünlüler',  '#f97316', ['film','emoji','quote','universe','animation','pixel','celebrity','celebritytr','celebrityworld','celebmerge','celebrityage']],
   ['muzik',  '🎵', 'Müzik',                 '#06b6d4', ['song','songburst']],
@@ -1500,7 +1498,7 @@ function submitDailyWord(){if(!dailyState||dailyState.done)return;const el=$('da
 function dailyWordleHTML(){if(!dailyState)return '';const rows=dailyState.guesses.map(g=>`<div class="chips">${[...g].map((c,i)=>`<span class="chip on">${c} ${c===dailyState.target[i]?'🟩':dailyState.target.includes(c)?'🟨':'⬛'}</span>`).join('')}</div>`).join('');return `<div class="card"><h2>🟩 Günün Wordle’ı · ${dailyState.date}</h2>${rows}${dailyState.done?`<p>${dailyState.guesses[dailyState.guesses.length-1]===dailyState.target?'🎉 Bildin!':'Bugünkü kelime: '+dailyState.target}</p>`:`<input id="dailyGuess" maxlength="5" placeholder="5 harfli kelime"><button class="o" onclick="submitDailyWord()">Tahmin et</button><p class="mu">${dailyState.guesses.length}/6 deneme</p>`}<button class="x" onclick="dailyState=null;draw()">Kapat</button></div>`;}
 function mkDailyFilmRoom(){const n=getName();if(n)sock.emit('create',n,selectedAvatar,r=>{save(r);sock.emit('lobby:config',{game:'film',mixMode:false,mixGames:[]});sock.emit('start',{...cfg,game:'film',mixMode:false,daily:true,dailyKey:dailySeed(),rounds:1});});}
 
-const MARQ = ['quiz','werewolf','codenames','song','film','wordle','quoridor','battleship','tabu','imposter','pixel','auction','flag','mastermind','celebrity','needlestop','emoji','tf'];
+const MARQ = ['rota','quiz','werewolf','codenames','song','film','wordle','quoridor','battleship','tabu','imposter','pixel','auction','flag','mastermind','celebrity','needlestop','emoji','tf'];
 const MARQ_NAME = { tf: 'Doğru mu Yanlış mı?', quiz: 'Hızlı Quiz', song: 'Şarkıyı Bil', film: 'Kareden Filmi Bil', quoridor: 'Quoridor', celebrity: 'Ünlüyü Tanı', emoji: 'Emojiden Tahmin' };
 function marqueeHTML() {
   if (!window.gameArt) return '';
@@ -1924,7 +1922,7 @@ const GAME_HELP = {
   codenames: 'Takım liderinin verdiği tek kelimelik ipucu ve sayıya göre takım kelimelerini bul; siyah karttan kaçın.', werewolf: 'Gizli rolünün gece yeteneğini kullan, gündüz tartış ve oylamayla vampiri bul.', imposter: 'Gizli kelimene uygun ipucu ver; farklı kelimeyi alan oyuncuyu oylamayla ortaya çıkar.',
   logo: 'Gösterilen logonun hangi markaya ait olduğunu seçeneklerden bul.', celebrity: 'Fotoğraftaki ünlüyü seçeneklerden tanı.', celebritytr: 'Fotoğraftaki Türk ünlüyü seçeneklerden tanı.', celebrityworld: 'Fotoğraftaki yabancı ünlüyü seçeneklerden tanı.', celebmerge: 'Portredeki iki ünlüyü bul. Görünümü değiştirerek incele; yalnızca birini bilirsen yarım puan alırsın.', footballer: 'Fotoğraftaki futbolcuyu seçeneklerden tanı.', clublogo: 'Gösterilen futbol kulübü armasını seçeneklerden bul.', flag: 'Bayrağın hangi ülkeye ait olduğunu seç.', universe: 'Film ve dizi evrenleriyle ilgili soruyu doğru yanıtla.', yks: 'TYT/AYT sorusunu dikkatle oku ve doğru seçeneği işaretle.',
   battleship: 'Gemilerini denize elinle yerleştir, sonra sırayla rakibin karelerine atış yap. İsabet edersen tekrar atarsın; tüm gemileri ilk batıran kazanır.', mastermind: 'Altı renkten oluşan dört yuvalı gizli şifreyi 10 denemede bul. Altın pim: doğru renk ve yer. Beyaz pim: doğru renk, yanlış yer.',
-  wordle: 'Gizli kelimeyi en fazla altı denemede bul. Renkler harflerin doğru konumunu ve kelimede olup olmadığını gösterir.', kelimelik: 'Açılan harflerden gizli kelimeyi bul ve ilk sen gönder.', bagdastirici: 'Verilen kelimelerin ortak bağlantısını yaz; oda sahibi cevapları değerlendirebilir.', palavra: 'İnandırıcı bir blöf yaz, sonra karışan cevaplar arasından gerçeği bul.', survey: 'Anket sorusuna cevap ver; popüler seçenek daha çok puan getirir.', nadir: 'Yüz Kişiye Sorduk oyununun tersi: En az kişinin seçtiği şıkkı bul, daha yüksek puan kazan.', bigger: 'İki nesneyi aynı ölçüye göre kıyasla ve değeri daha büyük olanı seç. Gerçek değerler tur bitince açılır.'
+  rota: 'Verilen iki yeri birbirine bağla: sırayla il ya da ülke yaz. Yeşil en kısa yolda, turuncu yakın, kırmızı uzak demektir.', wordle: 'Gizli kelimeyi en fazla altı denemede bul. Renkler harflerin doğru konumunu ve kelimede olup olmadığını gösterir.', kelimelik: 'Açılan harflerden gizli kelimeyi bul ve ilk sen gönder.', bagdastirici: 'Verilen kelimelerin ortak bağlantısını yaz; oda sahibi cevapları değerlendirebilir.', palavra: 'İnandırıcı bir blöf yaz, sonra karışan cevaplar arasından gerçeği bul.', survey: 'Anket sorusuna cevap ver; popüler seçenek daha çok puan getirir.', nadir: 'Yüz Kişiye Sorduk oyununun tersi: En az kişinin seçtiği şıkkı bul, daha yüksek puan kazan.', bigger: 'İki nesneyi aynı ölçüye göre kıyasla ve değeri daha büyük olanı seç. Gerçek değerler tur bitince açılır.'
 };
 function instructionBand(s) {
   const title = GN[s.game] || s.game;
@@ -2286,6 +2284,7 @@ function play(s) {
   if (s.game === 'mastermind') return instructionBand(s) + playMastermind(s);
   if (s.game === 'auction') return playAuction(s);
   if (s.game === 'guessarena') return `${mixBanner(s)}${instructionBand(s)}${arenaUI(s,s.q||{},s.phase==='reveal')}${board(s)}`;
+  if (s.game === 'rota') return instructionBand(s) + playRoute(s);
   if (s.game === 'wordle') return instructionBand(s) + playWordle(s);
   if (s.game === 'kelimelik') return instructionBand(s) + playKelimelik(s);
   if (s.game === 'bagdastirici') return instructionBand(s) + playBagdastirici(s);
@@ -2454,54 +2453,186 @@ function tick() {
 }
 
 
-let mergeMode = 'half';
-const MERGE_MODES = [['half', '✂️ Yarım yüz'], ['rows', '↕️ Üst / alt'], ['blend', '🌗 Harman']];
-const mergeImgCache = {};
+// ---- Ünlü Yüzü Birleştir: iki yüzün 468 noktası eşlenip tek bir yüz üretilir ----
+const MP_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MP_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const MW = 640, MH = 800;
+const FACE_OVAL = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+let faceModel = null;
+const mergeCache = {};
+function loadFaceModel() {
+  if (!faceModel) faceModel = (async () => {
+    const m = await import(MP_URL + '/vision_bundle.mjs');
+    const files = await m.FilesetResolver.forVisionTasks(MP_URL + '/wasm');
+    return m.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MP_MODEL }, runningMode: 'IMAGE', numFaces: 4 });
+  })().catch(e => { faceModel = null; throw e; });
+  return faceModel;
+}
+const newCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function loadMergeImg(url) {
-  if (mergeImgCache[url]) return mergeImgCache[url];
-  return mergeImgCache[url] = new Promise(resolve => {
-    const im = new Image(); im.referrerPolicy = 'no-referrer';
-    im.onload = () => resolve(im); im.onerror = () => { delete mergeImgCache[url]; resolve(null); };
+  return new Promise((resolve, reject) => {
+    const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer';
+    im.onload = () => resolve(im); im.onerror = () => reject(new Error('image'));
     im.src = url;
   });
 }
+// Fotoğraftaki en büyük yüzü bulur; küçük yüzler için üst kısmı yakınlaştırıp tekrar dener.
+function findFace(model, im) {
+  const W = im.naturalWidth, H = im.naturalHeight;
+  for (const [x, y, w, h] of [[0, 0, 1, 1], [.15, 0, .7, .6], [.25, 0, .5, .4]]) {
+    const k = Math.min(3, 1024 / Math.max(W * w, H * h));
+    const cv = newCanvas(Math.round(W * w * k), Math.round(H * h * k));
+    cv.getContext('2d').drawImage(im, W * x, H * y, W * w, H * h, 0, 0, cv.width, cv.height);
+    const faces = (model.detect(cv).faceLandmarks || []).map(f => f.slice(0, 468).map(p => [p.x * cv.width, p.y * cv.height]));
+    if (!faces.length) continue;
+    const size = f => Math.hypot(f[454][0] - f[234][0], f[454][1] - f[234][1]);
+    const pts = faces.sort((a, b) => size(b) - size(a))[0];
+    // Yandan (profil) pozlar düzgün birleşmediği için elenir.
+    const turn = (pts[1][0] - pts[234][0]) / (pts[454][0] - pts[234][0]);
+    if (size(pts) < 60 || turn < .28 || turn > .72) return null;
+    return { cv, pts };
+  }
+  return null;
+}
+// Gözleri ortak konuma getiren benzerlik dönüşümü (ölçek + döndürme + kaydırma).
+function eyeAlign(p) {
+  const mid = (i, j) => [(p[i][0] + p[j][0]) / 2, (p[i][1] + p[j][1]) / 2];
+  const l = mid(33, 133), r = mid(362, 263), dx = r[0] - l[0], dy = r[1] - l[1];
+  const s = 170 / Math.hypot(dx, dy), an = -Math.atan2(dy, dx), a = s * Math.cos(an), b = s * Math.sin(an);
+  const e = 235 - (a * l[0] - b * l[1]), f = 340 - (b * l[0] + a * l[1]);
+  return {
+    to: q => [a * q[0] - b * q[1] + e, b * q[0] + a * q[1] + f],
+    from: q => { const x = q[0] - e, y = q[1] - f; return [(a * x + b * y) / (s * s), (a * y - b * x) / (s * s)]; }
+  };
+}
+// Yüz çevresine geçiş halkası ve çerçeve noktaları eklenir.
+function withRim(p) {
+  const c = FACE_OVAL.reduce((m, i) => [m[0] + p[i][0] / FACE_OVAL.length, m[1] + p[i][1] / FACE_OVAL.length], [0, 0]);
+  const ring = FACE_OVAL.map(i => [c[0] + (p[i][0] - c[0]) * 1.3, c[1] + (p[i][1] - c[1]) * 1.3]);
+  return p.concat(ring, [[0, 0], [MW / 2, 0], [MW, 0], [MW, MH / 2], [MW, MH], [MW / 2, MH], [0, MH], [0, MH / 2]]);
+}
+function delaunay(pts) {
+  const n = pts.length, p = pts.concat([[-4000, -2000], [4600, -2000], [320, 6000]]);
+  const circle = (a, b, c) => {
+    const [ax, ay] = p[a], [bx, by] = p[b], [cx, cy] = p[c];
+    const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+    if (Math.abs(d) < 1e-9) return null;
+    const A = ax * ax + ay * ay, B = bx * bx + by * by, C = cx * cx + cy * cy;
+    const x = (A * (by - cy) + B * (cy - ay) + C * (ay - by)) / d, y = (A * (cx - bx) + B * (ax - cx) + C * (bx - ax)) / d;
+    return { v: [a, b, c], x, y, r: (ax - x) ** 2 + (ay - y) ** 2 };
+  };
+  let tris = [circle(n, n + 1, n + 2)];
+  for (let i = 0; i < n; i++) {
+    const [x, y] = p[i], edges = new Map(), keep = [];
+    for (const t of tris) {
+      if ((x - t.x) ** 2 + (y - t.y) ** 2 > t.r) { keep.push(t); continue; }
+      for (let k = 0; k < 3; k++) {
+        const a = t.v[k], b = t.v[(k + 1) % 3], key = a < b ? a + ':' + b : b + ':' + a;
+        edges.set(key, edges.has(key) ? null : [a, b]);
+      }
+    }
+    for (const e of edges.values()) if (e) { const t = circle(e[0], e[1], i); if (t) keep.push(t); }
+    tris = keep;
+  }
+  return tris.map(t => t.v).filter(v => v.every(i => i < n));
+}
+// Kaynak fotoğrafı üçgen üçgen ortak yüz şekline büker.
+function warpFace(cv, from, to, tris) {
+  const out = newCanvas(MW, MH), g = out.getContext('2d');
+  g.fillStyle = '#4a4555'; g.fillRect(0, 0, MW, MH);
+  for (const [i, j, k] of tris) {
+    const [x0, y0] = from[i], [x1, y1] = from[j], [x2, y2] = from[k], d0 = to[i], d1 = to[j], d2 = to[k];
+    const den = x0 * (y1 - y2) + x1 * (y2 - y0) + x2 * (y0 - y1);
+    if (Math.abs(den) < 1e-6) continue;
+    const solve = n => [
+      (d0[n] * (y1 - y2) + d1[n] * (y2 - y0) + d2[n] * (y0 - y1)) / den,
+      (d0[n] * (x2 - x1) + d1[n] * (x0 - x2) + d2[n] * (x1 - x0)) / den,
+      (d0[n] * (x1 * y2 - x2 * y1) + d1[n] * (x2 * y0 - x0 * y2) + d2[n] * (x0 * y1 - x1 * y0)) / den];
+    const u = solve(0), v = solve(1), cx = (d0[0] + d1[0] + d2[0]) / 3, cy = (d0[1] + d1[1] + d2[1]) / 3;
+    g.save(); g.beginPath();
+    // Üçgen kenarlarında çizgi kalmaması için kırpma alanı hafifçe büyütülür.
+    [d0, d1, d2].forEach(([x, y], m) => { const l = Math.hypot(x - cx, y - cy) || 1; g[m ? 'lineTo' : 'moveTo'](x + (x - cx) / l, y + (y - cy) / l); });
+    g.closePath(); g.clip();
+    g.setTransform(u[0], v[0], u[1], v[1], u[2], v[2]);
+    g.drawImage(cv, 0, 0); g.restore();
+  }
+  return out;
+}
+// Yumuşak kenarlı yüz maskesi (gölge yöntemi: iPhone Safari'de de çalışır).
+function faceMask(p) {
+  const c = newCanvas(MW, MH), g = c.getContext('2d');
+  const cx = (p[234][0] + p[454][0]) / 2, cy = (p[10][1] + p[152][1]) / 2;
+  g.shadowColor = '#000'; g.shadowBlur = 45; g.shadowOffsetX = 2000;
+  g.beginPath();
+  FACE_OVAL.forEach((i, n) => g[n ? 'lineTo' : 'moveTo'](cx + (p[i][0] - cx) * 1.04 - 2000, cy + (p[i][1] - cy) * (p[i][1] < cy ? 1.12 : 1.02)));
+  g.closePath(); g.fill();
+  return g.getImageData(0, 0, MW, MH).data;
+}
+// İki yüzü eşit oranda karıştırır; önce renk ve ışık farkını giderir ki biri baskın çıkmasın.
+function blendFaces(a, b, mask) {
+  const A = a.getContext('2d').getImageData(0, 0, MW, MH), B = b.getContext('2d').getImageData(0, 0, MW, MH);
+  const stats = d => [0, 1, 2].map(c => {
+    let n = 0, s = 0, q = 0;
+    for (let i = 0; i < d.length; i += 16) if (mask[i + 3] > 200) { const v = d[i + c]; n++; s += v; q += v * v; }
+    const m = s / (n || 1);
+    return [m, Math.sqrt(Math.max(1, q / (n || 1) - m * m))];
+  });
+  const sa = stats(A.data), sb = stats(B.data), face = newCanvas(MW, MH), mix = newCanvas(MW, MH);
+  const fg = face.getContext('2d'), mg = mix.getContext('2d'), F = fg.createImageData(MW, MH), M = mg.createImageData(MW, MH);
+  for (let i = 0; i < F.data.length; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      const m = (sa[c][0] + sb[c][0]) / 2, d = (sa[c][1] + sb[c][1]) / 2;
+      const va = (A.data[i + c] - sa[c][0]) * d / sa[c][1] + m, vb = (B.data[i + c] - sb[c][0]) * d / sb[c][1] + m;
+      F.data[i + c] = (va + vb) / 2; M.data[i + c] = (A.data[i + c] + B.data[i + c]) / 2;
+    }
+    F.data[i + 3] = mask[i + 3]; M.data[i + 3] = 255;
+  }
+  fg.putImageData(F, 0, 0); mg.putImageData(M, 0, 0);
+  // Arka plan ve saç iki fotoğraftan yumuşatılarak alınır: hayalet görüntü olmaz.
+  const small = newCanvas(40, 50), tiny = small.getContext('2d');
+  tiny.drawImage(mix, 0, 0, 40, 50);
+  const out = newCanvas(MW, MH), g = out.getContext('2d');
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const soft = newCanvas(160, 200), sg = soft.getContext('2d');
+  sg.imageSmoothingQuality = 'high'; sg.drawImage(small, 0, 0, 160, 200);
+  g.drawImage(soft, 0, 0, MW, MH);
+  g.drawImage(face, 0, 0);
+  return out;
+}
+function morphFaces(fa, fb) {
+  const ta = eyeAlign(fa.pts), tb = eyeAlign(fb.pts), pa = fa.pts.map(ta.to), pb = fb.pts.map(tb.to);
+  const avg = pa.map((p, i) => [(p[0] + pb[i][0]) / 2, (p[1] + pb[i][1]) / 2]);
+  const to = withRim(avg), tris = delaunay(to);
+  // Her fotoğrafta halka kendi yüzünden, çerçeve noktaları ortak konumdan geri dönüştürülür.
+  const source = (t, p) => withRim(p).map(t.from);
+  return blendFaces(warpFace(fa.cv, source(ta, pa), to, tris), warpFace(fb.cv, source(tb, pb), to, tris), faceMask(avg));
+}
+function buildMergedFace(urls) {
+  const key = urls.join('|');
+  if (!mergeCache[key]) mergeCache[key] = (async () => {
+    const [model, ...imgs] = await Promise.all([loadFaceModel(), ...urls.map(u => loadMergeImg(u).catch(() => null))]);
+    const faces = imgs.map(im => im && findFace(model, im));
+    const bad = faces.map((f, i) => f ? -1 : i).filter(i => i >= 0);
+    return bad.length ? { bad } : { canvas: morphFaces(faces[0], faces[1]) };
+  })().catch(e => { delete mergeCache[key]; throw e; });
+  return mergeCache[key];
+}
 function mergeHTML(q, rev) {
   const names = q.names || [];
-  return `<div class="merge-face" role="img" aria-label="İki ünlünün yüzü tek portrede birleştirildi"><canvas id="mergeCanvas" width="640" height="800"></canvas><div class="merge-fallback" hidden><img src="${esc(q.images[0])}" alt=""><img src="${esc(q.images[1])}" alt=""></div></div>
-  <div class="merge-modes">${MERGE_MODES.map(([m, t]) => `<button type="button" data-m="${m}" class="${mergeMode === m ? 'on' : ''}" onclick="setMergeMode('${m}')">${t}</button>`).join('')}</div>
-  ${rev && names.length === 2 ? `<div class="merge-reveal">${q.images.map((u, i) => `<figure><img src="${esc(u)}" alt="${esc(names[i])}" referrerpolicy="no-referrer"><figcaption>${i ? 'Sağ / alt' : 'Sol / üst'} · <b>${esc(names[i])}</b></figcaption></figure>`).join('')}</div>` : ''}`;
+  return `<div class="merge-face" role="img" aria-label="İki ünlünün yüzünden üretilen tek yüz"><canvas id="mergeCanvas" width="640" height="800"></canvas><div class="merge-status" id="mergeStatus">⏳ Yüz hazırlanıyor…</div></div>
+  ${rev && names.length === 2 ? `<div class="merge-reveal">${q.images.map((u, i) => `<figure><img src="${esc(u)}" alt="${esc(names[i])}" referrerpolicy="no-referrer" crossorigin="anonymous"><figcaption><b>${esc(names[i])}</b></figcaption></figure>`).join('')}</div>` : ''}`;
 }
-function setMergeMode(m) {
-  mergeMode = m;
-  document.querySelectorAll('.merge-modes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-  if (S && S.q && S.q.images) renderMergedFace(S.q.images);
-}
-function renderMergedFace(urls) {
-  const canvas = $('mergeCanvas'); if (!canvas || !urls || urls.length !== 2) return;
-  Promise.all(urls.map(loadMergeImg)).then(imgs => {
-    const cv = $('mergeCanvas'); if (!cv) return;
-    if (!imgs.every(Boolean)) { const fb = cv.parentNode.querySelector('.merge-fallback'); if (fb) fb.hidden = false; cv.style.display = 'none'; return; }
-    const W = 640, H = 800, ctx = cv.getContext('2d'); if (!ctx) return;
-    // Portreyi 4:5 çerçeveye, yüz üst-orta bölgede olacak şekilde kırp.
-    const draw1 = (c, im) => {
-      const sw = im.naturalWidth, sh = im.naturalHeight, cw = Math.min(sw, sh * 0.8), ch = Math.min(sh, sw / 0.8);
-      c.drawImage(im, (sw - cw) / 2, Math.max(0, (sh - ch) * 0.15), cw, ch, 0, 0, W, H);
-    };
-    ctx.clearRect(0, 0, W, H); ctx.globalAlpha = 1; draw1(ctx, imgs[0]);
-    if (mergeMode === 'blend') { ctx.globalAlpha = 0.5; draw1(ctx, imgs[1]); ctx.globalAlpha = 1; }
-    else {
-      // İkinci yüz, yumuşak bir geçişle (maske) birincinin üstüne biner.
-      const off = document.createElement('canvas'); off.width = W; off.height = H;
-      const o = off.getContext('2d'); draw1(o, imgs[1]);
-      o.globalCompositeOperation = 'destination-in';
-      const g = mergeMode === 'rows' ? o.createLinearGradient(0, 0, 0, H) : o.createLinearGradient(0, 0, W, 0);
-      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.47, 'rgba(0,0,0,0)'); g.addColorStop(0.53, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,1)');
-      o.fillStyle = g; o.fillRect(0, 0, W, H);
-      ctx.drawImage(off, 0, 0);
-    }
-    const v = ctx.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(12,10,25,0)'); v.addColorStop(1, 'rgba(12,10,25,.16)');
-    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-  });
+function renderMergedFace(q) {
+  const urls = q.images;
+  if (!urls || urls.length !== 2) return;
+  const show = text => { const el = $('mergeStatus'); if (el) { el.textContent = text; el.hidden = !text; } };
+  const current = () => S && S.q && S.q.images && S.q.images.join('|') === urls.join('|');
+  buildMergedFace(urls).then(res => {
+    const cv = $('mergeCanvas'); if (!cv || !current()) return;
+    if (res.canvas) { cv.getContext('2d').drawImage(res.canvas, 0, 0); show(''); return; }
+    show('Bu fotoğraflar birleştirilemedi, yeni ikili aranıyor…');
+    sock.emit('merge:fail', { mid: q.mid, bad: res.bad });
+  }).catch(() => { if (current()) show('Yüz birleştirme yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'); });
 }
 
 
@@ -2592,7 +2723,10 @@ function patchApp(app, html) {
 }
 
 function draw() {
-  if (S && S.game === 'celebmerge' && S.q && S.q.images) setTimeout(() => renderMergedFace(S.q.images), 0);
+  if (S && S.game === 'celebmerge') {
+    loadFaceModel().catch(() => {});
+    if (S.q && S.q.images) setTimeout(() => renderMergedFace(S.q), 0);
+  }
   const app = $('app');
   const keep = {};
   app.querySelectorAll('input[id],select[id],textarea[id]').forEach(el => { keep[el.id] = el.value; });

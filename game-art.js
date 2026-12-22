@@ -72,7 +72,7 @@
     emoji: ['#facc15', '#ea580c', 'smile', 'clap'], codenames: ['#2563eb', '#0f172a', 'grid'], werewolf: ['#7f1d1d', '#1e1b4b', 'moon', 'bat'],
     tabu: ['#f59e0b', '#9f1239', 'bubble'], imposter: ['#ec4899', '#312e81', 'mask', 'person'], songburst: ['#22d3ee', '#7c3aed', 'wave'],
     song: ['#a855f7', '#0f766e', 'note', 'phones'], film: ['#475569', '#b45309', 'strip'], pixel: ['#10b981', '#6366f1', 'pixel'],
-    wordle: ['#15803d', '#1e293b', 'tiles'], kelimelik: ['#d97706', '#78350f', 'tiles', null, 'HARF'], bagdastirici: ['#3b82f6', '#9333ea', 'link'],
+    rota: ['#0f766e', '#831843', 'flag', 'globe'], wordle: ['#15803d', '#1e293b', 'tiles'], kelimelik: ['#d97706', '#78350f', 'tiles', null, 'HARF'], bagdastirici: ['#3b82f6', '#9333ea', 'link'],
     palavra: ['#f43f5e', '#581c87', 'mask', 'bubble'], survey: ['#0891b2', '#1e3a8a', 'bars', 'crowd'], nadir: ['#6366f1', '#0f172a', 'bars', 'star'],
     quoridor: ['#0284c7', '#1e1b4b', 'maze'], quoridor4: ['#d97706', '#4c1d95', 'maze', 'trophy'], bigger: ['#eab308', '#be185d', 'ruler'],
     auction: ['#b45309', '#1c1917', 'gavel', 'coin'], battleship: ['#0369a1', '#082f49', 'ship'], celebrityage: ['#f472b6', '#7e22ce', 'cake'],

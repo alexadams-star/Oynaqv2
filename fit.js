@@ -5,7 +5,7 @@
   'use strict';
   if (typeof draw !== 'function') return;
   // Kendi tahtası olan oyunlarda (soru + şık düzeni yok) dokunma.
-  const SKIP = ['tabu', 'codenames', 'werewolf', 'imposter', 'quoridor', 'quoridor4', 'battleship'];
+  const SKIP = ['tabu', 'codenames', 'werewolf', 'imposter', 'quoridor', 'quoridor4', 'battleship', 'rota'];
   const CONTROLS = '.answers button.ans,#ans,button[onclick^="sendAns"],#wordleInp,button[onclick^="sendWordle"],' +
     '.shade-grid button,.lights-grid ~ button,#tfBtn,#nsBtn,#fillHold,#aucGo,.auc-lock,.mm-pal button,.mm-actions button,' +
     'button[onclick^="submit"],input[id$="Inp"],.bg-card,.laser-choice,.laser-grid,[onclick*="sock.emit(\'answer\'"],.ar-lock,button[onclick^="gkLock"],.lz-p[onclick],.ar-controls';
