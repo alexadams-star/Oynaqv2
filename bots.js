@@ -349,7 +349,7 @@ function tick() {
   if (!D) return;
   const now = Date.now();
   for (const r of D.rooms.values()) {
-    if (!r.solo || r.phase !== 'question' || !hasBots(r)) continue;
+    if (!r.solo || r.paused || r.phase !== 'question' || !hasBots(r)) continue;
     try {
       if (r.game === 'werewolf') tickWW(r, now);
       else if (r.game === 'imposter') tickImposter(r, now);

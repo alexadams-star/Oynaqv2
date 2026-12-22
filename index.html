@@ -2439,6 +2439,7 @@ let lastHtml = '', lastKey = '';
 function tick() {
   songSync();
   if (!S || S.phase !== 'question' || document.hidden) return;
+  if (S.paused) { if ($('t')) $('t').textContent = '⏸ ' + Math.ceil(S.left / 1000) + ' sn'; return; }
   if ($('nf')) { const na = S.q && (S.q.film ? S.q.film.nextAt : S.q.nextAt); const nx = na ? Math.ceil((na - (Date.now() + skew)) / 1000) : 0; const np = $('nf').dataset.np; $('nf').textContent = nx > 0 ? 'Sıradaki kare: ' + nx + ' sn' + (np ? ' · ' + np + ' puan' : '') : 'Son kare'; }
   if (S.game === 'battleship' && S.bs && $('bsClock')) { const c = S.bs.clock || {}, bl = Math.max(0, (c.left || 0) - (Date.now() - at)); $('bsClock').style.width = (c.total ? Math.min(100, 100 * bl / c.total) : 0) + '%'; $('bsSec').textContent = Math.ceil(bl / 1000) + ' sn'; }
   if (S.game === 'auction' && S.auction && S.auction.clock && $('aucClock')) { const c = S.auction.clock, al = Math.max(0, (c.left || 0) - (Date.now() - at)); $('aucClock').style.width = (c.total ? Math.min(100, 100 * al / c.total) : 0) + '%'; if ($('aucSec')) $('aucSec').textContent = Math.ceil(al / 1000) + ' sn'; }
@@ -2796,5 +2797,6 @@ draw();
 <script src="/fx.js"></script>
 <script src="/react.js"></script>
 <script src="/fit.js"></script>
+<script src="/admin.js"></script>
 </body>
 </html>

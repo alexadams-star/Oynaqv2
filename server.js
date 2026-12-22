@@ -402,6 +402,7 @@ const awards = require('./awards');
 const laser = require('./laser');
 const duel321 = require('./duel321');
 const routeGame = require('./route-game');
+const { setTimeout, clearTimeout } = require('./room-clock');
 const MIX_ALLOWED = new Set(['rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
 const MIX_FORBIDDEN = new Set(['quoridor', 'quoridor4', 'codenames', 'werewolf', 'imposter', 'tabu']);
 const ALL_GAMES = new Set([
@@ -1261,6 +1262,7 @@ function answerByMode(r, p, k, v, s) {
 }
 
 function startRound(r) {
+  r.paused = null;
   clearTimeout(r.timer);
   const gameId = getActiveGameId(r);
   r.game = gameId;
@@ -1781,6 +1783,7 @@ async function startMediaRound(r, gameId, sec, diff) {
 
 function reveal(r) {
   if (r.phase !== 'question') return;
+  r.paused = null;
   clearTimeout(r.memoryTimer); r.memoryTimer = null;
   clearTimeout(r.timer);
   clearTimeout(r.sceneTimer);
@@ -2177,6 +2180,7 @@ function finishAuction(r) {
 
 function finish(r) {
   if (r.phase === 'end') return;
+  r.paused = null;
   if (r.game === 'auction' && r.auction) { finishAuction(r); return; }
   clearTimeout(r.timer);
   clearTimeout(r.sceneTimer);
@@ -2192,6 +2196,7 @@ function finish(r) {
 }
 
 function toLobby(r) {
+  r.paused = null;
   if (r.solo) { bots.removeBots(r); r.solo = null; }
   r.host = r.owner; // geçici yönetici lobide yetki taşımaz
   clearTimeout(r.timer);
@@ -2319,7 +2324,8 @@ function buildView(r, p) {
       bot: Boolean(x.bot),
       done: r.phase === 'question' && r.ans && r.ans.has(akey(r, x))
     })),
-    left: r.phase === 'question' ? Math.max(0, r.deadline - Date.now()) : 0,
+    left: r.phase === 'question' ? (r.paused ? r.paused.left : Math.max(0, r.deadline - Date.now())) : 0,
+    paused: Boolean(r.paused),
     awards: r.awards || {},
     mine: r.phase === 'question' && r.ans && r.ans.has(akey(r, p)),
     attempt: r.phase === 'question' && r.wrong && r.wrong.get(akey(r, p))
@@ -2643,7 +2649,7 @@ const srv = http.createServer((req, res) => {
       pixelCount: pixelPool.length,
     }));
   }
-  const staticFiles = { '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript' };
+  const staticFiles = { '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript', '/admin.js': 'text/javascript' };
   const reqPath = req.url.split('?')[0];
   if (staticFiles[reqPath]) {
     return sendFile(req, res, path.join(__dirname, reqPath.slice(1)), staticFiles[reqPath] + '; charset=utf-8');
@@ -3519,14 +3525,65 @@ function setupSocket(s) {
   });
 }
 // Bozuk/kötü niyetli tek bir mesaj sunucuyu (ve tüm odaları) düşürmesin.
+// ---- Yalnızca site sahibi (ADMIN_SIFRE): süreyi durdur / devam ettir / ileri al ----
+const PAUSE_OK = new Set(['disconnect', 'leave', 'create', 'join', 'join:cancel', 'rejoin', 'react', 'kick', 'stop', 'reset', 'boss:login', 'boss:pause', 'boss:skip']);
+const roomTimers = r => [r.timer, r.sceneTimer, r.memoryTimer, r.careerTimer, r.kelimeHintTimer, r.bs && r.bs.shotTimer, r.tabu && r.tabu.grace].filter(t => t && t.pause);
+function pauseRoom(r) {
+  if (r.paused || (r.phase !== 'question' && r.phase !== 'reveal')) return;
+  r.paused = { at: Date.now(), left: Math.max(0, (r.deadline || 0) - Date.now()) };
+  roomTimers(r).forEach(t => t.pause());
+  push(r);
+}
+function resumeRoom(r) {
+  if (!r.paused) return;
+  const d = Date.now() - r.paused.at;
+  r.paused = null;
+  // Durulan süre kadar tüm zaman damgaları ileri kaydırılır (puanlar etkilenmesin).
+  const shift = (o, ...keys) => { if (o) for (const k of keys) if (o[k]) o[k] += d; };
+  shift(r, 'deadline', 'startedAt');
+  shift(r.q, 'nextAt', 'showAt', 'playAt');
+  shift(r.bs, 'placeDeadline', 'shotDeadline');
+  shift(r.auction, 'deadline');
+  shift(r.fillvessel, 'startedAt');
+  shift(r.timefeel, 'startedAt');
+  shift(r.needlestop, 'startedAt');
+  if (r.ans) for (const a of r.ans.values()) shift(a, 't');
+  if (r.wrong) for (const w of r.wrong.values()) shift(w, 'until');
+  for (const g of [r.wordle, r.kelimelik, r.route]) if (g && g.solved) for (const v of g.solved.values()) shift(v, 'time');
+  roomTimers(r).forEach(t => t.resume());
+  push(r);
+}
+function setupBoss(s) {
+  let tries = 0;
+  s.on('boss:login', pass => {
+    const want = process.env.ADMIN_SIFRE;
+    if (++tries > 5 || !want || typeof pass !== 'string') return s.emit('boss:ok', false);
+    const hash = x => crypto.createHash('sha256').update(x).digest();
+    s.data.boss = crypto.timingSafeEqual(hash(pass), hash(want));
+    if (s.data.boss) tries = 0;
+    s.emit('boss:ok', s.data.boss);
+  });
+  const room = () => (s.data.boss ? rooms.get(s.data.code) : null);
+  s.on('boss:pause', on => { const r = room(); if (r) (on ? pauseRoom : resumeRoom)(r); });
+  s.on('boss:skip', () => {
+    const r = room();
+    if (!r || (r.phase !== 'question' && r.phase !== 'reveal')) return;
+    resumeRoom(r);
+    if (r.q && r.q.loading) return;
+    if (r.phase === 'question' && r.game === 'songburst') return reveal(r);
+    if (!r.timer || !r.timer.fire || !r.timer.fire()) s.emit('toast', 'Bu oyunda ileri alınacak bir süre yok.');
+  });
+}
 function guardSocket(s) {
   const on = s.on.bind(s);
   s.on = (ev, fn) => on(ev, (...args) => {
     const fail = e => console.error('[soket hatası]', ev, e && e.message);
+    const room = !PAUSE_OK.has(ev) && rooms.get(s.data && s.data.code);
+    if (room && room.paused) { if (ev !== 'merge:fail') s.emit('toast', '⏸ Oyun durduruldu.'); return; }
     try { const out = fn(...args); if (out && out.catch) out.catch(fail); } catch (e) { fail(e); }
   });
 }
-io.on('connection', s => { guardSocket(s); visitors.track(s); setupSocket(s); });
+io.on('connection', s => { guardSocket(s); visitors.track(s); setupSocket(s); setupBoss(s); });
 bots.init({ rooms, setupSocket, addPlayer, push, fold: norm, resolveWerewolfNight, startWerewolfVote, resolveWerewolfVote, startImposterVote, resolveImposterVote });
 setInterval(bots.tick, 700);
 
