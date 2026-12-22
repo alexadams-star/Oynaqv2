@@ -414,6 +414,18 @@ button.startbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0p
 </style>
 <link rel="stylesheet" href="/siklar.css">
 <link rel="stylesheet" href="/fit.css">
+<style>
+/* Daha büyük görünüm: geniş ekranda tüm arayüz bir tık büyür; film kareleri alanı doldurur. */
+@media(min-width:900px) and (min-height:600px){#app{zoom:1.15;max-width:800px}}
+#app .card.pop:has(.fg){padding-left:8px;padding-right:8px}
+#app .fg{padding:8px;margin:6px 0}
+#app .fg-thumbs img{width:92px;height:56px}
+#app .fg-meta{font-size:13.5px}
+#app .fg-chips span{font-size:14px}
+#app .fg-grid{grid-template-columns:1fr 1fr}
+#app .fg-grid figure:first-child{grid-column:1/-1}
+body.playing-now .game-instruction{margin-right:38px!important}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -595,6 +607,7 @@ button.auc-pm1{width:54px;height:54px;min-height:0;padding:0;font-size:28px;bord
 .auc-note{font-size:14px;margin-top:10px;text-align:left}
 </style>
 <script src="/socket.io/socket.io.js"></script>
+<script src="/game-art.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2642,7 +2655,6 @@ setInterval(tick, 250);
 draw();
 { const _d = draw; draw = function () { _d(); pxDraw(); }; }
 </script>
-<script src="/game-art.js"></script>
 <script src="/goz-karari.js"></script>
 <script src="/tabu.js"></script>
 <script src="/quoridor-room.js"></script>

@@ -22,7 +22,7 @@ if (FILE && fs.existsSync(FILE)) {
   try { fs.writeFileSync(FILE, rows.map(r => JSON.stringify(r) + '\n').join('')); } catch (e) {}
 }
 
-const clip = (v, n) => String(v || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+const clip = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 const ipOf = (headers, fallback) => clip(String(headers['x-forwarded-for'] || fallback || '').split(',')[0], 45);
 function device(ua) {
   ua = String(ua || '');

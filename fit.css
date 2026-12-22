@@ -33,7 +33,7 @@
 
 /* Oyuna özel: yükseklik kalan alana göre (--mh) ayarlanır. */
 #app.fit1 .vinyl,#app.fit1 .disc{max-width:var(--mh);max-height:var(--mh)}
-#app.fit1 .fg-stage{max-height:var(--mh);margin:0 auto}
+#app.fit1 .fg-stage{max-height:max(var(--mh),40vh);margin:0 auto}
 #app.fit1 .vessel-svg{height:var(--mh);width:auto}
 #app.fit1 .wordle-grid{max-width:min(330px,calc(var(--mh) * .85));gap:4px;margin:6px auto}
 #app.fit2 .wordle-cell{font-size:18px}
@@ -74,14 +74,14 @@ body.playing-now #fx-toggle{display:none}
 #app.fit2 .ar-steps,#app.fit2 .ar-prompt{display:none}
 
 /* Kareden Filmi Bil */
-#app.fit2 .fg{padding:8px;margin:5px 0}
+#app.fit2 .fg{padding:6px;margin:5px 0}
 #app.fit2 .fg-top,#app.fit2 .fg-dots{margin-bottom:5px}
 #app.fit2 .fg-meta{min-height:0;padding-top:5px}
 #app.fit2 .fg-chips{min-height:0;margin-top:4px}
 #app.fit2 .fg-mask{min-height:0;margin-top:4px;padding:4px}
 #app.fit2 .fg-mask small{display:none}
 #app.fit2 .fg-thumbs{min-height:36px;padding-top:5px}
-#app.fit2 .fg-thumbs img{width:52px;height:33px}
+#app.fit2 .fg-thumbs img{width:68px;height:42px}
 
 /* Şarkı plağı */
 #app.fit2 .sq{padding:6px;margin:4px 0}

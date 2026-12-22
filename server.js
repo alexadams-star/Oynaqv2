@@ -1042,6 +1042,9 @@ require('./data/mega-compare').apply(biggerData, COMPARISON_BANK);
 plusContent.applyLate(PRICE_GUESS_BANK, COMPARISON_BANK);
 pushNew(PRICE_GUESS_BANK, v22Content.PRICE);
 pushNew(PRICE_GUESS_BANK, v23Content.PRICE);
+const v24Content = require('./data/v24-content');
+pushNew(PRICE_GUESS_BANK, v24Content.PRICE);
+pushNew(yksBank, v24Content.YKS);
 
 const QCAT_BANK = { priceguess: null, tf: 'TF_BANK', closest: 'CLOSEST_BANK', quiz: 'QUIZ_BANK', liar: 'LIAR_BANK', wyr: 'WYR_BANK', ml: 'ML_BANK', emoji: 'EMOJI_BANK', yks: null };
 const gameCats = g => (g === 'priceguess' ? PRICE_GUESS_BANK : g === 'pixel' ? pixelPool : g === 'yks' ? yksBank : bank[QCAT_BANK[g]] || []).map(x => x.c);
@@ -3468,7 +3471,15 @@ function setupSocket(s) {
     else push(r);
   });
 }
-io.on('connection', s => { visitors.track(s); setupSocket(s); });
+// Bozuk/kötü niyetli tek bir mesaj sunucuyu (ve tüm odaları) düşürmesin.
+function guardSocket(s) {
+  const on = s.on.bind(s);
+  s.on = (ev, fn) => on(ev, (...args) => {
+    const fail = e => console.error('[soket hatası]', ev, e && e.message);
+    try { const out = fn(...args); if (out && out.catch) out.catch(fail); } catch (e) { fail(e); }
+  });
+}
+io.on('connection', s => { guardSocket(s); visitors.track(s); setupSocket(s); });
 bots.init({ rooms, setupSocket, addPlayer, push, fold: norm, resolveWerewolfNight, startWerewolfVote, resolveWerewolfVote, startImposterVote, resolveImposterVote });
 setInterval(bots.tick, 700);
 
