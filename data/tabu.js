@@ -2,6 +2,7 @@
 // Takımlı Tabu: iki takım (A/B), her turda tek anlatıcı + rakip takımdan tek kontrol görevlisi.
 // Tüm yetki ve puan kontrolleri burada (sunucuda) yapılır; istemci yalnızca kendi rolüne ait görünümü alır.
 const crypto = require('crypto');
+const { setTimeout, clearTimeout } = require('../room-clock');
 const cards = require('./tabu-cards');
 
 const TURN_MS = Number(process.env.TABU_TURN_MS) || 60000;            // anlatıcı turu
