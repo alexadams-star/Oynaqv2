@@ -10,8 +10,13 @@ const { ROWS } = require('./catalog');
 
 const { fold } = engine;
 
+const NOISE = new Set(['the', 'film', 'filmi', 'movie', 'bir', 'bence', 'sanirim', 'galiba', 'herhalde', 'bu', 'is', 'it', 'its', 'o', 'yoksa', 'mi', 'miydi', 'dir', 'oldu']);
+// Dolgu sözcükleri atılır; ama ad yalnızca dolgudan oluşuyorsa ("It", "O") olduğu gibi kalır.
+const norm = s => { const w = fold(s).split(' ').filter(Boolean), k = w.filter(x => !NOISE.has(x)); return (k.length ? k : w).join(' '); };
+
 // ---- Katalog ----
 const catalog = [];
+const exactIndex = new Set(); // katalogdaki tüm kabul edilen adların boşluksuz, sadeleştirilmiş hali
 const seriesSet = new Set();
 
 // "Başlık: Alt başlık" adlarından otomatik takma ad üretimi (benzersizlik kontrolüyle: "Harry Potter" tek başına
@@ -41,6 +46,10 @@ function rebuildAnswers() {
     item.answers = item.answers.filter(a => a === item.title || a === item.tr || item.aliases.includes(a) || !full.has(stripNoise(a)));
     item.search = [...new Set([item.title, item.tr].filter(Boolean))];
   }
+  // Tam ad dizini: yazım hatası toleransı, başka bir filmin tam adına denk gelen cevabı kabul etmesin
+  // ("Alien" → Aliens, "Inside Out" → Insidious, "Gladiator II" → Gladiator gibi).
+  exactIndex.clear();
+  for (const item of catalog) for (const a of item.answers) { const k = norm(a).replace(/ /g, ''); if (k) exactIndex.add(k); }
 }
 // Aynı ad + yıl ile iki kez girilmiş yapımlar tek kayıtta birleştirilir (aynı film turda iki kez çıkmasın).
 const byKey = new Map();
@@ -134,8 +143,6 @@ function filterPool(rawFilter) {
 }
 
 // ---- Cevap eşleştirme ----
-const NOISE = new Set(['the', 'film', 'filmi', 'movie', 'bir', 'bence', 'sanirim', 'galiba', 'herhalde', 'bu', 'is', 'it', 'its', 'o', 'yoksa', 'mi', 'miydi', 'dir', 'oldu']);
-const norm = s => fold(s).split(' ').filter(w => w && !NOISE.has(w)).join(' ');
 const digitsOf = s => (String(s).match(/\d+/g) || []).join(',');
 
 function lev(a, b) {
@@ -162,6 +169,7 @@ function isCorrect(answers, rawGuess) {
     if (!a || digitsOf(a) !== gd) return false;
     const ac = a.replace(/ /g, '');
     if (gc === ac) return true;
+    if (exactIndex.has(gc)) return false; // başka bir yapımın tam adı; bulanık eşleşme sayılmaz
     const tol = ac.length <= 4 ? 0 : ac.length <= 8 ? 1 : ac.length <= 14 ? 2 : 3;
     return tol > 0 && Math.abs(gc.length - ac.length) <= tol && lev(gc, ac) <= tol;
   });
