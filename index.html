@@ -416,6 +416,78 @@ button.startbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0p
 </head>
 <body>
 <div id="app"></div>
+<style id="bsmm-css">
+/* ---- Amiral Battı ---- */
+.bs-top{display:grid;gap:6px}
+.bs-turn{text-align:center;font-weight:900;padding:11px 12px;border-radius:15px;background:#1e1b3a;border:2px solid var(--line);font-size:16px}
+.bs-turn.me{background:linear-gradient(135deg,#b45309,#f59e0b);border-color:#fde68a;color:#1c1004;animation:bsPulse 1.4s ease-in-out infinite}
+@keyframes bsPulse{50%{transform:scale(1.015);box-shadow:0 0 24px #f59e0b66}}
+.bs-clock{height:7px;border-radius:7px;background:#2a2150;overflow:hidden}
+.bs-clock i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#f59e0b 40%,#22c55e);border-radius:7px;transition:width .25s linear}
+.bs-sec{font-size:12px;color:var(--mu);text-align:right;margin-top:-2px}
+.bs-board{display:grid;grid-template-columns:16px repeat(10,minmax(0,1fr));gap:2px;padding:8px;border-radius:16px;background:linear-gradient(180deg,#0c4a80,#06294b);border:2px solid #1d6bb5;box-shadow:inset 0 0 40px #0007,0 8px 20px #0005;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.bs-board.small{padding:6px;gap:1.5px;border-width:1px}
+.bs-lab{font-size:10px;color:#7fb8ee;display:flex;align-items:center;justify-content:center;font-weight:800}
+button.bs-c{min-height:0;width:100%;height:auto;aspect-ratio:1;padding:0;margin:0;border-radius:5px;border:1px solid #2a82cf;background:linear-gradient(145deg,#1b78c9,#0e5aa5);position:relative;display:flex;align-items:center;justify-content:center;overflow:visible;font-size:clamp(10px,3.4vw,17px);line-height:1;color:#fff}
+button.bs-c:disabled{opacity:1;cursor:default}
+button.bs-c:active{transform:none}
+.bs-c.ship{background:linear-gradient(145deg,#e2e8f0,#7b8aa0 60%,#556277);border-color:#f1f5f9}
+.bs-c.ship.h.s{border-radius:14px 4px 4px 14px}.bs-c.ship.h.e{border-radius:4px 14px 14px 4px}
+.bs-c.ship.v.s{border-radius:14px 14px 4px 4px}.bs-c.ship.v.e{border-radius:4px 4px 14px 14px}
+.bs-c.ship.ghost{opacity:.55}
+.bs-c.miss::after{content:"";width:30%;height:30%;border-radius:50%;background:#cfe8ff;box-shadow:0 0 0 3px #cfe8ff44}
+.bs-c.hit{background:radial-gradient(circle,#fde68a,#f97316 48%,#b91c1c);border-color:#fecaca}
+.bs-c.hit::after{content:"💥";font-size:.95em}
+.bs-c.sunk{background:linear-gradient(145deg,#7f1d1d,#3b0a0a);border-color:#ef4444}
+.bs-c.sunk::after{content:"✖";color:#fecaca;font-weight:900}
+.bs-c.aim{outline:3px solid #fbbf24;outline-offset:-3px;animation:bsAim .7s ease-in-out infinite alternate}
+.bs-c.aim::after{content:"🎯";font-size:1.05em}
+@keyframes bsAim{to{background:#2d8ae0}}
+.bs-c.fresh.miss{animation:bsSplash .8s ease-out}
+.bs-c.fresh.hit,.bs-c.fresh.sunk{animation:bsBoom .85s ease-out;z-index:2}
+@keyframes bsSplash{0%{box-shadow:0 0 0 0 #cfe8ffcc;transform:scale(1.3)}100%{box-shadow:0 0 0 16px #cfe8ff00;transform:scale(1)}}
+@keyframes bsBoom{0%{transform:scale(.3);filter:brightness(3)}45%{transform:scale(1.6)}100%{transform:scale(1);filter:none}}
+.bs-dock{display:grid;gap:7px;margin:8px 0}
+.bs-ship{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:#120d28;border:2px solid var(--line);cursor:pointer}
+.bs-ship.sel{border-color:#fbbf24;background:#2a2150}
+.bs-ship.done{opacity:.75}
+.bs-ship b{flex:1;font-size:14px}
+.bs-pips{display:flex;gap:3px}.bs-pips i{width:18px;height:18px;border-radius:5px;background:linear-gradient(145deg,#e2e8f0,#64748b)}
+.bs-pips.v{flex-direction:column}
+.bs-tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.bs-tools button{margin:0;min-height:44px;font-size:14px;padding:6px}
+.bs-chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.bs-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:#120d28;border:1px solid var(--line);font-size:12px}
+.bs-chip.sunk{text-decoration:line-through;opacity:.55;border-color:#ef4444}
+.bs-event{padding:11px;border-radius:14px;text-align:center;font-weight:900;animation:bsPop .45s ease-out}
+.bs-event.hit{background:#7c2d12;border:2px solid #f97316}.bs-event.miss{background:#0c2a4a;border:2px solid #2a82cf}.bs-event.sunk{background:#7f1d1d;border:2px solid #ef4444}
+@keyframes bsPop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
+button.bs-fire{background:linear-gradient(135deg,#dc2626,#f97316);font-size:20px;min-height:58px;letter-spacing:.04em;box-shadow:0 6px 18px #dc262655}
+.bs-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.bs-stat div{background:#120d28;border-radius:12px;padding:8px}.bs-stat b{display:block;font-size:20px}
+/* ---- Şifre Kırıcı ---- */
+.mm-board{display:grid;gap:6px;margin:10px 0}
+.mm-row{display:grid;grid-template-columns:22px 1fr 38px;gap:8px;align-items:center;padding:6px 8px;border-radius:14px;background:#120d28;border:2px solid transparent}
+.mm-row.cur{border-color:#8b5cf6;background:#1d1540}
+.mm-row.dim{opacity:.35}
+.mm-row.win{border-color:#22c55e;background:#0f2a1c}
+.mm-n{font-size:12px;color:var(--mu);font-weight:800;text-align:center}
+.mm-pegs{display:flex;gap:8px;justify-content:center}
+.mm-peg{width:clamp(34px,10.5vw,46px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 26%,#fff9 0,#fff0 38%),var(--c);box-shadow:0 3px 0 #0007,inset 0 -5px 7px #0004;display:flex;align-items:center;justify-content:center;color:#0008;font-weight:900;font-size:clamp(14px,4vw,19px);border:2px solid #ffffff40;flex:none}
+.mm-peg.empty{background:#0d0920;box-shadow:inset 0 2px 6px #000b;border:2px dashed #4b3f86;color:transparent}
+.mm-peg.sel{border:2px solid #fbbf24;box-shadow:0 0 0 3px #fbbf2466}
+.mm-peg.tap{cursor:pointer}
+.mm-fb{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:34px;justify-self:end}
+.mm-fb i{width:15px;height:15px;border-radius:50%;background:#0d0920;box-shadow:inset 0 1px 3px #000b}
+.mm-fb i.x{background:radial-gradient(circle at 35% 30%,#fff,#fbbf24 55%,#b45309);box-shadow:0 0 7px #fbbf2499}
+.mm-fb i.p{background:radial-gradient(circle at 35% 30%,#fff,#cbd5e1 60%,#64748b)}
+.mm-pal{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0 4px}
+button.mm-pk{min-height:0;width:100%;aspect-ratio:1;border-radius:50%;padding:0;margin:0;font-size:20px;font-weight:900;color:#0008;border:2px solid #ffffff55;background:radial-gradient(circle at 32% 26%,#fff9 0,#fff0 38%),var(--c);box-shadow:0 4px 0 #0007}
+button.mm-pk:active{transform:translateY(3px);box-shadow:0 1px 0 #0007}
+.mm-act{display:grid;grid-template-columns:1fr 2fr;gap:8px}.mm-act button{margin:0}
+.mm-legend{display:flex;gap:14px;justify-content:center;font-size:12px;color:var(--mu);flex-wrap:wrap}
+.mm-legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+.mm-legend i.x{background:#fbbf24}.mm-legend i.p{background:#e2e8f0}
+</style>
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -556,6 +628,7 @@ let cfg = {
   mixRoundsPerGame: 2,
   wordLength: 5,
   kelimeCategory: 'Tümü',
+  answerMode: 'auto',
   biggerCategory: '',
   artistSearch: '',
   seriesSearch: '',
@@ -596,7 +669,7 @@ const GAMES = [
   ['quoridor4', '🏆', 'Quoridor Kupa (4 Kişi)', 'Dört köşeden ortadaki kupaya yarış', 'Tam 4 kişi · ~12 dk', 'Dört oyuncu tahtanın dört köşesinden başlar. Sırayla ya piyonunu bir kare ilerlet ya da duvar koy. Herkesin 6 duvarı var; kimsenin kupaya giden yolu tamamen kapatılamaz. Ortadaki kupaya ilk ulaşan kazanır.'],
   ['bigger', '📏', 'Göz Kararı', 'Silüeti gerçek boyutuna getir', '2+ kişi · ~4 dk', 'Soldaki nesnenin ölçüsüne bakıp sağdakini 30 saniyede gerçek boyutuna getir. 5 tur oynanır, final turu 2x puandır.'],
   ['auction', '🔨', 'Açık Artırma', '20 sanal TL ile en değerli ürünleri kap', 'Tam 2 kişi · ~8 dk', 'Sekiz ürün için gizli teklif ver. Her oyuncu 20 sanal TL ile başlar; bütçeni yönet, değerli ürünleri toplamaya çalış. Gerçek para kullanılmaz.'],
-  ['battleship', '🚢', 'Amiral Battı', 'Rakibin gemilerini bul ve batır', 'Tam 2 kişi · ~8 dk', 'Her oyuncunun gemileri tahtaya otomatik yerleştirilir. Sırayla rakibin 8×8 tahtasına atış yap; tüm gemilerini ilk batıran kazanır.'],
+  ['battleship', '🚢', 'Amiral Battı', 'Rakibin gemilerini bul ve batır', 'Tam 2 kişi · ~8 dk', 'Önce 5 gemini 10×10 denize kendin yerleştir (ya da rastgele diz). Sonra sırayla rakibin denizine atış yap; isabet edersen bir atış daha hakkın olur. Tüm gemileri ilk batıran kazanır.'],
   ['celebrityage', '🎂', 'Ünlülerin Yaşını Bil', 'Ünlülerin yaşını tahmin et', '2+ kişi · ~5 dk', 'Yaşını sorulan ünlünün doğum tarihine göre hesaplanan yaşını tahmin et. En yakın cevap daha çok puan alır.'],
   ['duel321', '⏱️', '3 2 1 …', 'İki takımda da oynayan futbolcuyu ilk sen yaz', '2 kişi · ~3 dk', 'Geri sayımdan sonra iki takım belirir. İkisinde de oynamış bir futbolcuyu ilk yazan turu kazanır.'],
   ['careerpath', '⚽', 'Futbolcunun Kariyer Yolu', 'Kulüp geçmişinden futbolcuyu bul', '2+ kişi · ~5 dk', 'Kulüpler sırayla ipucu olarak açılır. Futbolcuyu erken bilen en yüksek puanı kazanır.'],
@@ -617,7 +690,7 @@ const GAMES = [
   ['records', '🏆', 'Garip Dünya Rekorları', 'Şaşırtıcı rekorlar ve ilginç bilgiler', '2+ kişi · ~5 dk', 'Eğlenceli dünya rekorları ve sıra dışı gerçeklerle ilgili çoktan seçmeli soruları cevapla.'],
   ['uniqueanswer','🗯️','Benzersiz Cevap','Kimseninkiyle eşleşmeyen cevap yaz','2+ kişi · ~3 dk','Herkes aynı açık uçlu soruyu alır. Başka kimsenin yazmadığı cevaplar puan kazanır.'],
   ['shadetile','🎨','Farklı Ton','36 kare içindeki farklı tonu bul','2+ kişi · ~2 dk','Birbirine çok benzeyen 36 renk karesinden farklı tonu seç.'],
-  ['mastermind','🔐','Şifre Kırıcı','Gizli renk şifresini çöz','2+ kişi · ~4 dk','Dört renkli gizli diziyi dene. İpuçları doğru renk ve doğru konum sayısını gösterir.'],
+  ['mastermind','🔐','Şifre Kırıcı','Gizli renk şifresini çöz','2+ kişi · ~4 dk','Altı renkten oluşan dört yuvalı gizli şifreyi 10 denemede bul. Her denemeden sonra altın pim doğru renk doğru yer, beyaz pim doğru renk yanlış yer demektir. Az denemede çözen çok puan alır.'],
   ['lightsout','💡','Işıkları Söndür','Komşu kareleri de değiştirerek hepsini söndür','2+ kişi · ~3 dk','Bir kareye dokununca kendisi ve komşuları değişir. Tüm ışıkları kapat.'],
   ['smallestunique','🔢','Benzersiz En Küçük','Kimsenin seçmediği en küçük sayıyı seç','2+ kişi · ~2 dk','1–100 arasında bir sayı seç. Aynı sayıyı seçenler elenir; en küçük benzersiz sayı kazanır.'],
   ['locationmemory','🧠','Konum Hafızası','9×9 karede nesnelerin yerini hatırla','2+ kişi · ~3 dk','Nesnelerin kısa süre göründüğü 9×9 tahtayı incele. Sonra sorulan nesnenin koordinatını seç.'],
@@ -631,7 +704,7 @@ const GAMES = [
 const GN = Object.fromEntries(GAMES.map(g => [g[0], g[2]]));
 const GE = Object.fromEntries(GAMES.map(g => [g[0], g[1]]));
 // Kendi sabit süresi olan oyunlar: lobideki "Tur süresi" ayarı bunları etkilemez (sunucudaki OWN_TIME_SEC ile aynı).
-const OWN_TIME = { film: 'kare başına 4,5 sn (~23 sn)', pixel: '45 sn', wordle: '90 sn', careerpath: 'kulüp sayısına göre ~30–45 sn', songburst: 'kesit uzunluklarına göre', mastermind: '90 sn', bigger: '30 sn', timefeel: 'hedef süreye göre', needlestop: '14 sn', auction: '5 dk', battleship: '8 dk' };
+const OWN_TIME = { film: 'kare başına 4,5 sn (~23 sn)', pixel: '45 sn', wordle: '90 sn', careerpath: 'kulüp sayısına göre ~30–45 sn', songburst: 'kesit uzunluklarına göre', mastermind: '2 dk', bigger: '30 sn', timefeel: 'hedef süreye göre', needlestop: '14 sn', auction: '5 dk', battleship: '~10 dk' };
 function timeSetting(sel) {
   const own = Object.keys(OWN_TIME);
   const timeSel = sel('time', [[10, 'Tur süresi: 10 sn'], [15, 'Tur süresi: 15 sn'], [20, 'Tur süresi: 20 sn'], [30, 'Tur süresi: 30 sn']]);
@@ -639,6 +712,17 @@ function timeSetting(sel) {
   if (cfg.mixMode) return timeSel + `<p class="mu">⏱️ ${own.map(g => esc(GN[g] || g)).join(', ')} kendi sabit süresini kullanır.</p>`;
   return timeSel;
 }
+// Cevap şekli (şıklı / şıksız) desteği: sunucudaki answer-mode.js ile aynı liste.
+const AM_OPEN = new Set(['quiz','yks','proverb','quote','plate','animation','records','logo','celebrity','celebritytr','celebrityworld','footballer','clublogo','flag','universe','song','songburst','film']);
+const AM_OPTS = new Set(['emoji','pixel','careerpath','closest','priceguess','celebrityage']);
+const AM_NAMES = { auto: 'Oyunun kendi hali', opts: 'Şıklı', open: 'Şıksız (yazarak)' };
+const amHint = () => {
+  const g = cfg.game;
+  if (cfg.mixMode) return cfg.answerMode === 'opts' ? 'Karma modda yazarak/sayı girerek oynanan oyunlara (Emoji, Pikseli Aç, Kariyer Yolu, En Yakın Cevap, Fiyat Tahmini, Ünlü Yaşı) 4 şık eklenir.' : cfg.answerMode === 'open' ? 'Karma modda şıklı oyunlarda (Bilgi yarışması, YKS, Atasözü, Şarkı, Film, Logo, Bayrak…) şıklar gizlenir; cevabı yazarsın.' : 'Her oyun kendi cevap şekliyle oynanır.';
+  if (cfg.answerMode === 'opts') return AM_OPTS.has(g) ? 'Bu oyunda 4 şık gösterilir; doğru cevabı seçersin.' : AM_OPEN.has(g) ? 'Bu oyun zaten şıklı.' : '';
+  if (cfg.answerMode === 'open') return AM_OPEN.has(g) ? 'Şıklar gizlenir; cevabı yazarsın. Yanlış tahminde kısa bekleme olur (en fazla 3 hak; Kareden Filmi Bil’de 6).' : AM_OPTS.has(g) ? 'Bu oyun zaten şıksız.' : '';
+  return '';
+};
 const K = { duel321: 'txt', celebrityage: 'num', careerpath: 'txt', uniqueanswer: 'txt', shadetile: 'opt', mastermind: 'txt', lightsout: 'txt', smallestunique: 'num', locationmemory: 'opt', lasermirrors: 'opt', fillvessel: 'num', timefeel: 'num', needlestop: 'num', different: 'txt', guessarena: 'num', closest: 'num', priceguess: 'num', comparison: 'opt', emoji: 'txt', song: 'opt', songburst: 'opt', film: 'txt', pixel: 'txt', kelimelik: 'txt', bagdastirici: 'txt', yks: 'opt', nadir: 'opt', tabu: 'txt', bigger: 'opt', animation: 'opt', records: 'opt' };
 const AVATARS = ['🦊','🐼','🐸','🦄','🐙','🐯','🐵','🦁','🐨','🐧','🐲','🐺','🐹','🐻','🐰','🦋','🐢','🐬','🦖'];
 let selectedAvatar = (()=>{try{return localStorage.getItem('avatar')||'🦊'}catch(e){return '🦊'}})();
@@ -942,7 +1026,7 @@ const sendAns = () => {
   if (!el || !S) return;
   const t = el.value.trim();
   if (!t) return;
-  if (K[S.game] === 'txt') {
+  if (K[S.game] === 'txt' || (S.q && S.q.open)) {
     sock.emit('answer', t);
     el.value = '';
     return;
@@ -964,7 +1048,7 @@ const sendWordle = () => {
 const leaveRoom = () => { sock.emit('leave'); try { localStorage.removeItem('ses'); } catch (e) {} S = null; draw(); };
 const copyLink = b => copyText(location.origin + '/?oda=' + S.code, b, 'Kopyalandı ✓');
 const copyCode = b => copyText(S.code, b, 'Kopyalandı ✓');
-const SHARED_KEYS = ['difficulty','mode','teams','arenaRounds','imposterCount','wordLength','kelimeCategory','biggerCategory','rounds','time','mixRoundsPerGame','mixGameRounds','cats','musicFilter','filmFilter','tabuRounds','tabuShowGuessers', 'preset'];
+const SHARED_KEYS = ['difficulty','mode','teams','arenaRounds','imposterCount','wordLength','kelimeCategory','biggerCategory','rounds','time','mixRoundsPerGame','mixGameRounds','cats','musicFilter','filmFilter','tabuRounds','tabuShowGuessers', 'preset', 'answerMode'];
 let lastSync = '', adopted = '';
 // Sunucudaki oda ayarlarını yerel cfg biçimine çevirir.
 function roomCfg(lc) {
@@ -1448,6 +1532,7 @@ function setup(ro = false) {
   <div class="card">
     <h2>Ortak Oyun ve Zorluk Ayarları</h2>
     ${sel('difficulty', [['easy', '🟢 Zorluk: Kolay'], ['medium', '🟡 Zorluk: Orta'], ['hard', '🔴 Zorluk: Zor']])}
+    ${cfg.mixMode || AM_OPEN.has(cfg.game) || AM_OPTS.has(cfg.game) ? sel('answerMode', [['auto', '🎯 Cevap şekli: Oyunun kendi hali'], ['opts', '🔘 Cevap şekli: Şıklı'], ['open', '⌨️ Cevap şekli: Şıksız (yazarak)']]) + (amHint() ? `<p class="mu">${amHint()}</p>` : '') : ''}
     ${!cfg.mixMode && !MIX_FORBIDDEN.has(cfg.game) ? sel('mode', [['solo', 'Bireysel oyna'], ['team', 'Takımlı oyna']]) : ''}
     ${!cfg.mixMode && cfg.mode === 'team' && cfg.game !== 'codenames' && !MIX_FORBIDDEN.has(cfg.game) ? sel('teams', [[2, '2 takım'], [3, '3 takım'], [4, '4 takım']]) : ''}
     ${!cfg.mixMode && cfg.game === 'guessarena' ? sel('arenaRounds', [[1, 'Her mini oyun: 1 tur'], [2, 'Her mini oyun: 2 tur'], [3, 'Her mini oyun: 3 tur']]) : ''}
@@ -1719,6 +1804,7 @@ const GAME_HELP = {
   song: 'Dinletiyi dinle ve doğru şarkıyı seç. Hızlı ve doğru cevap daha çok puan getirir.', film: 'Gösterilen film karelerini incele ve filmin adını yaz; kareler açıldıkça ipucu artar.', pixel: 'Piksel görselini incele. Tek cevap hakkın var; doğru tahmini mümkün olduğunca erken gönder.', careerpath: 'Kulüp geçmişini incele. Tek tahmin hakkın var; yeni ipuçları geldikçe puan düşer.', nadir: 'Çoktan seçmeli soruda en az kişinin seçeceği cevabı bul; nadir seçenek daha fazla puan getirir.',
   codenames: 'Takım liderinin verdiği tek kelimelik ipucu ve sayıya göre takım kelimelerini bul; siyah karttan kaçın.', werewolf: 'Gizli rolünün gece yeteneğini kullan, gündüz tartış ve oylamayla vampiri bul.', imposter: 'Gizli kelimene uygun ipucu ver; farklı kelimeyi alan oyuncuyu oylamayla ortaya çıkar.',
   logo: 'Gösterilen logonun hangi markaya ait olduğunu seçeneklerden bul.', celebrity: 'Fotoğraftaki ünlüyü seçeneklerden tanı.', celebritytr: 'Fotoğraftaki Türk ünlüyü seçeneklerden tanı.', celebrityworld: 'Fotoğraftaki yabancı ünlüyü seçeneklerden tanı.', celebmerge: 'Portredeki iki ünlüyü bul. Görünümü değiştirerek incele; yalnızca birini bilirsen yarım puan alırsın.', footballer: 'Fotoğraftaki futbolcuyu seçeneklerden tanı.', clublogo: 'Gösterilen futbol kulübü armasını seçeneklerden bul.', flag: 'Bayrağın hangi ülkeye ait olduğunu seç.', universe: 'Film ve dizi evrenleriyle ilgili soruyu doğru yanıtla.', yks: 'TYT/AYT sorusunu dikkatle oku ve doğru seçeneği işaretle.',
+  battleship: 'Gemilerini denize elinle yerleştir, sonra sırayla rakibin karelerine atış yap. İsabet edersen tekrar atarsın; tüm gemileri ilk batıran kazanır.', mastermind: 'Altı renkten oluşan dört yuvalı gizli şifreyi 10 denemede bul. Altın pim: doğru renk ve yer. Beyaz pim: doğru renk, yanlış yer.',
   wordle: 'Gizli kelimeyi en fazla altı denemede bul. Renkler harflerin doğru konumunu ve kelimede olup olmadığını gösterir.', kelimelik: 'Açılan harflerden gizli kelimeyi bul ve ilk sen gönder.', bagdastirici: 'Verilen kelimelerin ortak bağlantısını yaz; oda sahibi cevapları değerlendirebilir.', palavra: 'İnandırıcı bir blöf yaz, sonra karışan cevaplar arasından gerçeği bul.', survey: 'Anket sorusuna cevap ver; popüler seçenek daha çok puan getirir.', nadir: 'Yüz Kişiye Sorduk oyununun tersi: En az kişinin seçtiği şıkkı bul, daha yüksek puan kazan.', bigger: 'İki nesneyi aynı ölçüye göre kıyasla ve değeri daha büyük olanı seç. Gerçek değerler tur bitince açılır.'
 };
 function instructionBand(s) {
@@ -1746,11 +1832,210 @@ function biggerHTML(s, q, rev) {
   return `<div class="bg-dim">📐 Ölçü: <b>${esc(b.dim || '')}</b></div><div class="bg-duel">${card(0)}<div class="bg-vs">VS</div>${card(1)}</div>`;
 }
 
+/* ---------- Amiral Battı ---------- */
+let bsDraft = { key: '', ships: {}, sel: 'carrier', h: true, sent: false }, bsAim = null, bsSeenSeq = 0;
+const BS_LET = 'ABCDEFGHIJ';
+const bsName = i => BS_LET[i % 10] + (Math.floor(i / 10) + 1);
+const bsKey = () => (S ? S.code + '|' + S.round + '|' + S.game : '');
+function bsSync() {
+  if (!S || !S.bs) return;
+  const stale = bsDraft.sent && S.bs.phase === 'place' && !S.bs.ready.me; // yeni maç başladı
+  if (bsDraft.key !== bsKey() || stale) { bsDraft = { key: bsKey(), ships: {}, sel: (S.bs.fleet[0] || {}).id || '', h: true, sent: false }; bsAim = null; bsSeenSeq = 0; }
+}
+function bsToast(t) { toast = t; draw(); setTimeout(() => { if (toast === t) { toast = ''; draw(); } }, 2200); }
+const bsCells = (len, r, c, h) => Array.from({ length: len }, (_, k) => (h ? r : r + k) * 10 + (h ? c + k : c));
+function bsOcc() {
+  const m = {};
+  for (const id in bsDraft.ships) { const sh = bsDraft.ships[id], spec = S.bs.fleet.find(f => f.id === id); if (spec) bsCells(spec.len, sh.r, sh.c, sh.h).forEach(i => { m[i] = id; }); }
+  return m;
+}
+function bsPlaceAt(i) {
+  if (!S || !S.bs || S.bs.phase !== 'place' || S.bs.ready.me) return;
+  bsSync();
+  const occ = bsOcc();
+  if (occ[i]) { const id = occ[i], sh = bsDraft.ships[id]; delete bsDraft.ships[id]; bsDraft.sel = id; bsDraft.h = sh.h; draw(); return; } // gemiyi geri al
+  const spec = S.bs.fleet.find(f => f.id === bsDraft.sel);
+  if (!spec) { bsToast('Önce listeden bir gemi seç.'); return; }
+  let r = Math.floor(i / 10), c = i % 10;
+  const h = bsDraft.h;
+  if (h && c + spec.len > 10) c = 10 - spec.len;
+  if (!h && r + spec.len > 10) r = 10 - spec.len;
+  if (bsCells(spec.len, r, c, h).some(x => occ[x])) { bsToast('Gemiler üst üste binemez.'); return; }
+  bsDraft.ships[spec.id] = { r, c, h };
+  const next = S.bs.fleet.find(f => !bsDraft.ships[f.id]);
+  bsDraft.sel = next ? next.id : '';
+  draw();
+}
+function bsSelect(id) {
+  if (!S || !S.bs || S.bs.ready.me) return;
+  bsSync();
+  if (bsDraft.ships[id]) { bsDraft.h = bsDraft.ships[id].h; delete bsDraft.ships[id]; }
+  bsDraft.sel = id; draw();
+}
+function bsRotate() { bsSync(); bsDraft.h = !bsDraft.h; draw(); }
+function bsClear() { bsSync(); bsDraft.ships = {}; bsDraft.sel = (S.bs.fleet[0] || {}).id || ''; draw(); }
+function bsRandom() {
+  bsSync();
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const used = new Set(), out = {};
+    for (const spec of S.bs.fleet) {
+      for (let t = 0; t < 400; t++) {
+        const h = Math.random() < .5, r = Math.floor(Math.random() * (h ? 10 : 10 - spec.len + 1)), c = Math.floor(Math.random() * (h ? 10 - spec.len + 1 : 10));
+        const cells = bsCells(spec.len, r, c, h);
+        if (cells.some(x => used.has(x))) continue;
+        cells.forEach(x => used.add(x)); out[spec.id] = { r, c, h }; break;
+      }
+    }
+    if (Object.keys(out).length === S.bs.fleet.length) { bsDraft.ships = out; bsDraft.sel = ''; draw(); return; }
+  }
+}
+function bsReady() {
+  bsSync();
+  if (!S.bs.fleet.every(f => bsDraft.ships[f.id])) { bsToast('Tüm gemileri yerleştir.'); return; }
+  bsDraft.sent = true;
+  sock.emit('bs:ready', S.bs.fleet.map(f => ({ id: f.id, ...bsDraft.ships[f.id] })));
+}
+function bsAimAt(i) { if (!S || !S.bs || !S.bs.turnMe || S.bs.enemyGrid[i]) return; bsAim = i; draw(); }
+function bsFire() { if (bsAim == null || !S.bs.turnMe) return; const i = bsAim; bsAim = null; sock.emit('bs:fire', i); }
+
+function bsBoard(cellFn, small) {
+  let h = `<div class="bs-board${small ? ' small' : ''}"><i></i>` + [...BS_LET].map(l => `<span class="bs-lab">${l}</span>`).join('');
+  for (let r = 0; r < 10; r++) { h += `<span class="bs-lab">${r + 1}</span>`; for (let c = 0; c < 10; c++) h += cellFn(r * 10 + c); }
+  return h + '</div>';
+}
+// gemi hücresi için sınıflar: yön ve baş/kıç
+function bsShipMap(ships) {
+  const m = {};
+  for (const sh of ships) sh.cells.forEach((i, k) => { m[i] = { id: sh.id, h: sh.h !== false && sh.cells.length > 1 ? (sh.cells[1] - sh.cells[0] === 1) : true, s: k === 0, e: k === sh.cells.length - 1, sunk: Boolean(sh.sunk) }; });
+  return m;
+}
+const bsShipCls = m => m ? ` ship ${m.h ? 'h' : 'v'}${m.s ? ' s' : ''}${m.e ? ' e' : ''}` : '';
+const bsPips = (len, v) => `<span class="bs-pips${v ? ' v' : ''}">${'<i></i>'.repeat(len)}</span>`;
+const bsClock = b => `<div class="bs-clock"><i id="bsClock"></i></div><div class="bs-sec" id="bsSec"></div>`;
+
 function playBattleship(s) {
-  const b=s.bs||{};const ended=s.phase==='end';
-  const grid=(cells,target)=>`<div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px">${(cells||Array(64).fill('')).map((v,i)=>target?`<button class="${v==='hit'?'o':v==='miss'?'x':'b'}" style="min-width:0;padding:7px 0;font-size:14px" ${ended||!b.turnMe||v==='hit'||v==='miss'?'disabled':''} onclick="sock.emit('bs:fire',${i})">${v==='hit'?'✴️':v==='miss'?'·':'🌊'}</button>`:`<div class="card" style="min-width:0;padding:7px 0;text-align:center;margin:0">${v==='hit'?'💥':v==='miss'?'·':v==='ship'?'🚢':'🌊'}</div>`).join('')}</div>`;
-  const intro=ended?`<div class="card pop"><h2>🚢 Amiral Battı Sonucu</h2><p>${esc(b.result||'Oyun tamamlandı.')}</p></div>`:`${specialHeader(s,'Amiral Battı')}<div class="card"><b>${b.turnMe?'🎯 Sıra sende!':'⏳ Rakibin atış yapıyor.'}</b><p class="mu">Rakip gemilerini bul. Kendi gemilerin soldaki tahtada görünür; rakibin gemileri gizlidir.</p></div>`;
-  return `${intro}<div class="card"><h3>🎯 Rakibin tahtası</h3>${grid(b.enemyGrid,true)}</div><div class="card"><h3>🛡️ Kendi filon</h3>${grid(b.ownGrid,false)}</div><div class="card"><h3>Son atışlar</h3>${(b.history||[]).slice(-8).reverse().map(x=>`<div class="pl"><b>${esc(x.name)}</b><span>${x.hit?'İsabet!':'Iska'}</span></div>`).join('')||'<p class="mu">Henüz atış yapılmadı.</p>'}</div>${board(s)}`;
+  const b = s.bs;
+  if (!b) return '<div class="card">🚢 Filo hazırlanıyor…</div>';
+  bsSync();
+  const fresh = b.last && b.last.seq > bsSeenSeq ? b.last : null;
+  if (b.last) bsSeenSeq = b.last.seq;
+  if (fresh) setTimeout(() => { if (fresh.mine) playGameSound(fresh.hit ? 'correct' : 'wrong'); else if (fresh.hit) playGameSound('wrong'); }, 0);
+  if (!b.turnMe) bsAim = null;
+  const ended = s.phase === 'end' || b.finished;
+  const stat = (x, n) => `<div><b>${x}</b><span class="mu">${n}</span></div>`;
+
+  // ---- sonuç ----
+  if (ended) {
+    const mine = bsShipMap(b.ownShips), reveal = bsShipMap((b.enemyShips || []).map(x => ({ ...x, h: x.cells.length > 1 ? x.cells[1] - x.cells[0] === 1 : true })));
+    const em = b.stats.me, op = b.stats.opp;
+    const acc = x => x.shots ? Math.round(100 * x.hits / x.shots) + '%' : '–';
+    const title = b.winnerMe === true ? '🏆 Zafer! Amiral sensin' : b.winnerMe === false ? '💀 Filon battı' : '🤝 Berabere';
+    return `<div class="card pop"><h2>${title}</h2><p>${esc(b.result || '')}</p>
+      <div class="bs-stat">${stat(em.hits + '/' + em.shots, 'Senin isabetin')}${stat(acc(em), 'İsabet oranı')}${stat(em.sunk, 'Batırdığın gemi')}</div>
+      <div class="bs-stat" style="margin-top:8px">${stat(op.hits + '/' + op.shots, esc(b.oppName) + ' isabeti')}${stat(acc(op), 'İsabet oranı')}${stat(op.sunk, 'Batırdığı gemi')}</div></div>
+      <div class="card"><h3>🎯 ${esc(b.oppName)} filosu</h3>${bsBoard(i => `<button type="button" disabled aria-label="${bsName(i)}" class="bs-c${bsShipCls(reveal[i])}${b.enemyGrid[i] === 'hit' ? ' hit' : b.enemyGrid[i] === 'miss' ? ' miss' : ''}"></button>`, true)}</div>
+      <div class="card"><h3>🛡️ Senin filon</h3>${bsBoard(i => `<button type="button" disabled aria-label="${bsName(i)}" class="bs-c${bsShipCls(mine[i])}${b.ownShots[i] === 'hit' ? ' hit' : b.ownShots[i] === 'miss' ? ' miss' : ''}"></button>`, true)}</div>`;
+  }
+
+  // ---- yerleştirme ----
+  if (b.phase === 'place') {
+    const occ = bsOcc(), done = b.ready.me;
+    const dockShips = done ? [] : b.fleet;
+    const own = bsShipMap(done ? b.ownShips : Object.entries(bsDraft.ships).map(([id, sh]) => { const spec = b.fleet.find(f => f.id === id); return { id, h: sh.h, cells: bsCells(spec.len, sh.r, sh.c, sh.h) }; }));
+    const allPlaced = b.fleet.every(f => bsDraft.ships[f.id]);
+    const grid = bsBoard(i => `<button type="button" ${done ? 'disabled' : `onclick="bsPlaceAt(${i})"`} aria-label="${bsName(i)}" class="bs-c${bsShipCls(own[i])}"></button>`);
+    const sel = b.fleet.find(f => f.id === bsDraft.sel);
+    return `<div class="card pop"><div class="bs-top"><div class="bs-turn">🧭 Filonu yerleştir</div>${bsClock(b)}</div>
+      <p class="mu" style="margin:8px 0 0">${done ? `Filon hazır. ${b.ready.opp ? 'Savaş başlıyor…' : esc(b.oppName) + ' henüz yerleştiriyor…'}` : sel ? `<b>${esc(sel.n)}</b> (${sel.len} kare) seçili. Denizde bir kareye dokun; gemi oraya yerleşir. Yerleşmiş bir gemiye dokunursan geri alırsın.` : allPlaced ? 'Tüm gemiler yerinde. Değiştirmek için bir gemiye dokun ya da hazırım de.' : 'Listeden bir gemi seç.'}</p></div>
+      <div class="card">${grid}</div>
+      ${done ? `<div class="card"><div class="pl"><span class="av">🙂</span><b>${esc(b.meName)}</b><b style="flex:none">✅ Hazır</b></div><div class="pl"><span class="av">🧑‍✈️</span><b>${esc(b.oppName)}</b><b style="flex:none">${b.ready.opp ? '✅ Hazır' : '⏳ Yerleştiriyor'}</b></div></div>` : `
+      <div class="card"><div class="bs-dock">${dockShips.map(f => `<div class="bs-ship${bsDraft.sel === f.id ? ' sel' : ''}${bsDraft.ships[f.id] ? ' done' : ''}" onclick="bsSelect('${f.id}')">${bsPips(f.len, false)}<b>${esc(f.n)} · ${f.len}</b><span>${bsDraft.ships[f.id] ? '✅' : ''}</span></div>`).join('')}</div>
+      <div class="bs-tools"><button type="button" class="o" onclick="bsRotate()">${bsDraft.h ? '↔️ Yatay' : '↕️ Dikey'}</button><button type="button" onclick="bsRandom()">🎲 Rastgele</button><button type="button" class="x" onclick="bsClear()">🧹 Temizle</button></div>
+      <button type="button" class="${allPlaced ? 'g' : ''}" style="margin-top:10px" ${allPlaced ? '' : 'disabled'} onclick="bsReady()">✅ Hazırım</button></div>`}`;
+  }
+
+  // ---- savaş ----
+  const mine = bsShipMap(b.ownShips);
+  const sunkMap = {};
+  b.sunkEnemy.forEach(sh => sh.cells.forEach(i => { sunkMap[i] = 1; }));
+  const enemyGrid = bsBoard(i => {
+    const v = b.enemyGrid[i], isF = fresh && fresh.mine && fresh.idx === i;
+    const cls = `${sunkMap[i] ? ' sunk' : v === 'hit' ? ' hit' : v === 'miss' ? ' miss' : ''}${bsAim === i ? ' aim' : ''}${isF ? ' fresh' : ''}`;
+    return `<button type="button" aria-label="${bsName(i)}" class="bs-c${cls}" ${b.turnMe && !v ? `onclick="bsAimAt(${i})"` : 'disabled'}></button>`;
+  });
+  const ownGrid = bsBoard(i => {
+    const v = b.ownShots[i], isF = fresh && !fresh.mine && fresh.idx === i, m = mine[i];
+    const cls = `${bsShipCls(m)}${v === 'hit' ? (m && m.sunk ? ' sunk' : ' hit') : v === 'miss' ? ' miss' : ''}${isF ? ' fresh' : ''}`;
+    return `<button type="button" disabled aria-label="${bsName(i)}" class="bs-c${cls}"></button>`;
+  }, true);
+  const sunkIds = new Set(b.sunkEnemy.map(x => x.id));
+  const enemyChips = b.fleet.map(f => `<span class="bs-chip${sunkIds.has(f.id) ? ' sunk' : ''}">${bsPips(f.len, false).replace(/<i><\/i>/g, '<i style="width:9px;height:9px;border-radius:3px"></i>')}${esc(f.n)}</span>`).join('');
+  const ownChips = b.ownShips.map(f => `<span class="bs-chip${f.sunk ? ' sunk' : ''}">${esc(f.n)}</span>`).join('');
+  let ev = '';
+  if (b.last) {
+    const L = b.last, who = L.mine ? 'Sen' : esc(b.oppName), at = bsName(L.idx);
+    if (L.sunk) ev = `<div class="bs-event sunk">🚢💥 ${who} ${at} karesinde ${L.mine ? esc(b.oppName) + ' oyuncusunun ' : 'senin '}<u>${esc(L.sunk)}</u> gemisini batırdı!</div>`;
+    else if (L.hit) ev = `<div class="bs-event hit">💥 ${who} ${at}: İSABET!${L.mine ? ' Bir atış daha hakkın var.' : ''}</div>`;
+    else ev = `<div class="bs-event miss">💧 ${who} ${at}: Iska.</div>`;
+  }
+  const hist = b.history.slice(1).map(x => `<div class="pl"><b>${x.mine ? 'Sen' : esc(b.oppName)}</b><span>${bsName(x.idx)} · ${x.sunk ? '💥 ' + esc(x.sunk) + ' battı' : x.hit ? '🔥 isabet' : '💧 ıska'}</span></div>`).join('');
+  return `<div class="card pop"><div class="bs-top"><div class="bs-turn${b.turnMe ? ' me' : ''}">${b.turnMe ? '🎯 SIRA SENDE · ateş et!' : '⏳ ' + esc(b.oppName) + ' nişan alıyor…'}</div>${bsClock(b)}</div></div>
+    ${ev}
+    <div class="card"><h3>🎯 ${esc(b.oppName)} denizi <span class="mu" style="font-weight:400">· ${b.enemyLeft}/${b.totalCells} hedef kare kaldı</span></h3>${enemyGrid}
+      <div class="bs-chips">${enemyChips}</div>
+      ${b.turnMe ? `<button type="button" class="bs-fire" ${bsAim == null ? 'disabled' : `onclick="bsFire()"`}>${bsAim == null ? 'Bir kare seç' : '🔥 ATEŞ · ' + bsName(bsAim)}</button>` : ''}</div>
+    <div class="card"><h3>🛡️ Senin filon <span class="mu" style="font-weight:400">· ${b.ownLeft}/${b.totalCells} kare ayakta</span></h3>${ownGrid}<div class="bs-chips">${ownChips}</div></div>
+    ${hist ? `<div class="card"><h3>Önceki atışlar</h3>${hist}</div>` : ''}`;
+}
+
+/* ---------- Şifre Kırıcı ---------- */
+let mmDraft = { key: '', pegs: [null, null, null, null], sel: 0 };
+function mmSync() { const k = S ? S.code + '|' + S.round : ''; if (mmDraft.key !== k) mmDraft = { key: k, pegs: [null, null, null, null], sel: 0 }; }
+const mmOpen = () => S && S.phase === 'question' && S.mastermind && !S.mastermind.finished;
+function mmPick(k) {
+  if (!mmOpen()) return;
+  mmSync();
+  mmDraft.pegs[mmDraft.sel] = k;
+  const n = mmDraft.pegs.findIndex((x, i) => x == null && i !== mmDraft.sel);
+  mmDraft.sel = n >= 0 ? n : mmDraft.sel;
+  draw();
+}
+function mmSlot(i) { if (!mmOpen()) return; mmSync(); if (mmDraft.pegs[i] != null) mmDraft.pegs[i] = null; mmDraft.sel = i; draw(); }
+function mmClear() { mmSync(); mmDraft.pegs = [null, null, null, null]; mmDraft.sel = 0; draw(); }
+function mmSubmit() {
+  if (!mmOpen()) return;
+  mmSync();
+  if (mmDraft.pegs.some(x => x == null)) return;
+  const g = mmDraft.pegs.join('');
+  mmDraft.pegs = [null, null, null, null]; mmDraft.sel = 0;
+  sock.emit('answer', g);
+}
+function playMastermind(s) {
+  mmSync();
+  const m = s.mastermind || { guesses: [], colors: [], max: 10, others: [] };
+  const col = Object.fromEntries((m.colors || []).map(c => [c.k, c]));
+  const rev = s.phase === 'reveal';
+  const peg = (k, extra = '') => k && col[k] ? `<span class="mm-peg ${extra}" style="--c:${col[k].hex}">${col[k].sym}</span>` : `<span class="mm-peg empty ${extra}"></span>`;
+  const fb = g => `<span class="mm-fb">${[0, 1, 2, 3].map(i => `<i class="${i < g.exact ? 'x' : i < g.exact + g.present ? 'p' : ''}"></i>`).join('')}</span>`;
+  const open = mmOpen() && !rev;
+  let rows = (m.guesses || []).map((g, i) => `<div class="mm-row${g.exact === 4 ? ' win' : ''}"><span class="mm-n">${i + 1}</span><span class="mm-pegs">${[...g.guess].map(k => peg(k)).join('')}</span>${fb(g)}</div>`).join('');
+  const used = (m.guesses || []).length;
+  if (open) rows += `<div class="mm-row cur"><span class="mm-n">${used + 1}</span><span class="mm-pegs">${mmDraft.pegs.map((k, i) => `<span onclick="mmSlot(${i})" style="display:contents">${peg(k, 'tap' + (mmDraft.sel === i ? ' sel' : ''))}</span>`).join('')}</span><span class="mm-fb"><i></i><i></i><i></i><i></i></span></div>`;
+  for (let i = used + (open ? 1 : 0); i < m.max; i++) rows += `<div class="mm-row dim"><span class="mm-n">${i + 1}</span><span class="mm-pegs">${peg(null)}${peg(null)}${peg(null)}${peg(null)}</span><span class="mm-fb"><i></i><i></i><i></i><i></i></span></div>`;
+  const full = mmDraft.pegs.every(x => x != null);
+  const status = rev ? '' : m.solved ? '<div class="card" style="background:#0f2a1c;border-color:#22c55e">🎉 Şifreyi çözdün! Diğer oyuncuları bekle.</div>'
+    : m.finished ? '<div class="card">Deneme hakkın bitti. Diğer oyuncuları bekle.</div>' : '';
+  const others = (m.others || []).length ? `<div class="card"><h3>Rakipler</h3>${m.others.map(o => `<div class="pl"><span class="av">${o.av}</span><b>${esc(o.n)}</b><span>${o.solved ? '🔓 çözdü · ' + o.tries + ' deneme' : o.done ? '⛔ hakkı bitti' : o.tries + '/' + m.max + ' deneme · en iyi ' + o.best + ' doğru yer'}</span></div>`).join('')}</div>` : '';
+  const revCard = rev ? `<div class="card pop"><h2>🔐 Gizli şifre</h2><div class="mm-pegs" style="margin:6px 0">${[...(m.secret || (s.rev && s.rev.v) || '')].map(k => peg(k)).join('')}</div>${s.rev && s.rev.x ? `<p class="mu" style="text-align:center">${esc(s.rev.x)}</p>` : ''}</div>
+    <div class="card">${(s.rev && s.rev.rows || []).map(x => `<div class="pl"><b>${esc(x.n)}</b><span>${esc(x.v)}</span><b>+${x.pts}</b></div>`).join('') || '<p class="mu">Kimse tahmin yapmadı.</p>'}</div>` : '';
+  return `${specialHeader(s, 'Şifre Kırıcı')}
+    <div class="card pop"><h2>🔐 ${esc((s.q && s.q.t) || 'Gizli şifreyi çöz!')}</h2>
+      <p class="mu">Dört yuvalı gizli şifreyi bul. Renkler tekrar edebilir. ${m.max} denemen var.</p>
+      <div class="mm-legend"><span><i class="x"></i>doğru renk, doğru yer</span><span><i class="p"></i>doğru renk, yanlış yer</span></div>
+      <div class="mm-board">${rows}</div>
+      ${open ? `<div class="mm-pal">${(m.colors || []).map(c => `<button type="button" class="mm-pk" style="--c:${c.hex}" aria-label="${esc(c.n)}" onclick="mmPick('${c.k}')">${c.sym}</button>`).join('')}</div>
+      <div class="mm-act"><button type="button" class="x" onclick="mmClear()">⌫ Temizle</button><button type="button" class="${full ? 'g' : ''}" ${full ? '' : 'disabled'} onclick="mmSubmit()">🔐 DENE</button></div>` : ''}
+    </div>${status}${revCard}${others}${board(s)}${s.host === s.me ? '<button class="x" onclick="sock.emit(\'stop\')">Oyunu bitir</button>' : ''}`;
 }
 
 function playAuction(s) {
@@ -1774,7 +2059,7 @@ function answersHTML(s, opts, { locked = false, reveal = null } = {}) {
   const cls = ['answers', opts.length === 2 ? 'duo' : '', /^song/.test(s.game) ? 'song' : '', reveal ? 'shown' : '', locked ? 'locked' : ''].join(' ');
   return `<div class="${cls}">` + opts.map((t, i) => {
     const pct = reveal && reveal.cnt ? Math.round(100 * (reveal.cnt[i] || 0) / tot) : null;
-    const ok = reveal && reveal.v === i;
+    const ok = reveal && (reveal.v === i || (typeof reveal.v === 'string' && String(t) === reveal.v));
     return `<button type="button" class="ans${mineI === i ? ' picked' : ''}${ok ? ' ok' : ''}" ${locked || reveal ? 'disabled' : `onclick="pickAnswer(${i})"`}>`
       + (pct == null ? '' : `<i class="ans-fill" style="width:${pct}%"></i>`)
       + `<span class="ans-k">${ok ? '✓' : tfIcon(String(t)) || String.fromCharCode(65 + i)}</span><span class="ans-t">${esc(t)}${mineI === i ? '<small>Senin seçimin</small>' : ''}</span>`
@@ -1786,6 +2071,7 @@ function play(s) {
   if (s.game === 'quoridor' || s.game === 'quoridor4') return '<div class="card">🧱 Quoridor açılıyor…</div>';
   if (s.game === 'bigger') return mixBanner(s) + gkPlay(s);
   if (s.game === 'battleship') return playBattleship(s);
+  if (s.game === 'mastermind') return instructionBand(s) + playMastermind(s);
   if (s.game === 'auction') return playAuction(s);
   if (s.game === 'guessarena') return `${mixBanner(s)}${instructionBand(s)}${arenaUI(s,s.q||{},s.phase==='reveal')}${board(s)}`;
   if (s.game === 'wordle') return instructionBand(s) + playWordle(s);
@@ -1799,7 +2085,7 @@ function play(s) {
   const q = s.q || { t: '', o: [] };
   const rev = s.phase === 'reveal';
   const mine = s.players.find(p => p.id === s.me) || {};
-  const kind = K[s.game] || 'opt';
+  const kind = q.open ? 'txt' : (K[s.game] || 'opt'); // şıksız turda şıklı oyun da yazılı cevap alır
   const tm = s.mode === 'team' && mine.team != null && s.teams[mine.team] ? s.teams[mine.team] : null;
 
   if (s.game === 'tabu') return renderTabu(s, mine);
@@ -1824,7 +2110,6 @@ function play(s) {
   if (s.game === 'fillvessel' && s.fillvessel) h += vesselHTML({ ...s.fillvessel, submitted: s.mine || s.fillvessel.submitted }, rev);
   if (s.game === 'timefeel' && s.timefeel) h += tfHTML(s.timefeel, rev, s.mine);
   if (s.game === 'needlestop' && s.needlestop) h += nsHTML(s.needlestop, rev, s.mine);
-  if (s.game === 'mastermind') h += `<div class="master-colors">${(q.palette||[]).map(c=>`<span style="background:${c}"></span>`).join('')}</div><p class="mu">Kırmızı K · Turuncu T · Yeşil S · Mavi M · Mor Y. 90 saniyen var; her tahminde doğru konum ve doğru renk sayısı gösterilir.</p>${(s.mastermind&&s.mastermind.guesses||[]).map((g,i)=>`<div class="pl"><b>${i+1}. ${esc(g.guess)}</b><span>${g.exact} doğru yerde · ${g.present} doğru renk yanlış yerde</span></div>`).join('')}`;
 
   if (s.game === 'song' || s.game === 'songburst') h += songUI(q);
   if (s.game === 'film') h += filmUI(q);
@@ -1838,19 +2123,20 @@ function play(s) {
     h += `<div class="bar" id="bar"></div><p class="mu" id="t"></p>`;
     if(s.game==='locationmemory'&&q.memorize){h+=`<div class="card">Tahtayı incele; ezber aşaması bitmeden soru ve cevap seçenekleri gösterilmez.</div>`;} else
     if (s.mine) {
-      if (kind === 'opt' && q.o && q.o.length && !['shadetile','lasermirrors','bigger'].includes(s.game) && myPick.key === pickKey()) h += answersHTML(s, q.o, { locked: true });
+      if ((kind === 'opt' || q.optMode) && q.o && q.o.length && !['shadetile','lasermirrors','bigger'].includes(s.game) && myPick.key === pickKey()) h += answersHTML(s, q.o, { locked: true });
       h += `<div class="card">✅ Cevabın kaydedildi. Bu turda yeni cevap gönderemezsin; diğer oyuncular bekleniyor.</div>`;
     } else if (s.game === 'lightsout') { /* puzzle board has its own submit control */
     } else if (s.game === 'timefeel' || s.game === 'needlestop') { /* oyunun kendi düğmesi kartın içinde */
     } else if (s.game === 'fillvessel') {h += `<button class="o hold-fill" id="fillHold" onpointerdown="startFill(event)" onpointerup="stopFill(event)" onpointercancel="stopFill(event)">BASILI TUT · DOLDUR</button>`;
     } else if (s.game === 'bigger') { /* kartların kendisi seçim düğmesidir */
     } else if (s.game === 'lasermirrors') { /* kapılar tahtada */
-    } else if (s.game === 'film') {
+    } else if (s.game === 'film' && !q.open) {
       h += answersHTML(s, q.o || []);
-    } else if (kind === 'opt') {
+    } else if (kind === 'opt' || q.optMode) {
       h += answersHTML(s, q.o || []);
     } else {
-      if (s.attempt && (s.game === 'film' || s.game === 'pixel' || s.game === 'careerpath')) h += `<div class="card msg" id="wrongNote">❌ “${esc(s.attempt.last)}” değil. ${s.attempt.n}${s.game === 'film' && q.film ? '/' + q.film.maxWrong : ''} yanlış tahmin${s.game === 'film' ? ' · her yanlış −10 puan' : ''} · ${s.game === 'careerpath' ? 'Yeni kulüp açılınca tekrar dene!' : 'Yeni kareyi bekleyip tekrar dene!'}</div>`;
+      if (s.attempt && q.open) h += `<div class="card msg" id="wrongNote">❌ “${esc(s.attempt.last)}” değil. ${s.attempt.n}/${s.game === 'film' ? (q.film ? q.film.maxWrong : 6) : 3} yanlış tahmin${s.game === 'film' ? ' · her yanlış −10 puan' : ''} · Kısa bir bekleyişten sonra tekrar dene!</div>`;
+      else if (s.attempt && (s.game === 'film' || s.game === 'pixel' || s.game === 'careerpath')) h += `<div class="card msg" id="wrongNote">❌ “${esc(s.attempt.last)}” değil. ${s.attempt.n}${s.game === 'film' && q.film ? '/' + q.film.maxWrong : ''} yanlış tahmin${s.game === 'film' ? ' · her yanlış −10 puan' : ''} · ${s.game === 'careerpath' ? 'Yeni kulüp açılınca tekrar dene!' : 'Yeni kareyi bekleyip tekrar dene!'}</div>`;
       h += `<input id="ans" class="${s.game==='different'?'different-answer':''}" ${kind === 'num' ? 'inputmode="decimal"' : 'maxlength="50" autocomplete="off"'} placeholder="${kind === 'num' ? 'Tahminin' + (q.u ? ' (' + esc(q.u) + ')' : '') : 'Cevabın'}">
       <button class="o" onmousedown="event.preventDefault()" onclick="sendAns()">GÖNDER</button>`;
     }
@@ -1943,12 +2229,13 @@ function tick() {
   songSync();
   if (!S || S.phase !== 'question' || document.hidden) return;
   if ($('nf')) { const na = S.q && (S.q.film ? S.q.film.nextAt : S.q.nextAt); const nx = na ? Math.ceil((na - (Date.now() + skew)) / 1000) : 0; const np = $('nf').dataset.np; $('nf').textContent = nx > 0 ? 'Sıradaki kare: ' + nx + ' sn' + (np ? ' · ' + np + ' puan' : '') : 'Son kare'; }
+  if (S.game === 'battleship' && S.bs && $('bsClock')) { const c = S.bs.clock || {}, bl = Math.max(0, (c.left || 0) - (Date.now() - at)); $('bsClock').style.width = (c.total ? Math.min(100, 100 * bl / c.total) : 0) + '%'; $('bsSec').textContent = Math.ceil(bl / 1000) + ' sn'; }
   const l = Math.max(0, S.left - (Date.now() - at));
   if ($('t')) { const seconds=Math.ceil(l/1000); $('t').textContent = seconds + ' sn'; $('t').classList.toggle('timer-urgent',seconds<=3); }
   if ($('bar')) $('bar').classList.toggle('urgent',Math.ceil(l/1000)<=3);
   if (S.game !== 'tabu' && l>0 && Math.ceil(l/1000)<=5 && Math.ceil(l/1000)>0 && Math.ceil(l/1000)!==lastTimerCue) { lastTimerCue=Math.ceil(l/1000); playGameSound('tick'); if (lastTimerCue<=3 && !S.mine) buzz(35); } else if (Math.ceil(l/1000)>5) lastTimerCue=0;
   if ($('bar') && S.cfg && S.cfg.time) {
-    const total = S.game === 'mastermind' ? 90000 : S.game === 'songburst' && S.q && S.q.stageDurations ? 3000 + (S.q.stageDurations.reduce((a,b)=>a+b,0) + 8*0.8)*1000 + 500 : (S.game === 'guessarena' && S.q && S.q.arena && S.q.arena.stage === 0 ? 7000 : S.cfg.time * 1000);
+    const total = S.game === 'mastermind' ? 120000 : S.game === 'songburst' && S.q && S.q.stageDurations ? 3000 + (S.q.stageDurations.reduce((a,b)=>a+b,0) + 8*0.8)*1000 + 500 : (S.game === 'guessarena' && S.q && S.q.arena && S.q.arena.stage === 0 ? 7000 : S.cfg.time * 1000);
     $('bar').style.width = Math.min(100, (100 * l / total)) + '%';
   }
 }
