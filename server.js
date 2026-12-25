@@ -485,7 +485,7 @@ const clamp = (v, a, b, d) => {
   return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d;
 };
 // Kendi sabit süresi olan oyunlar: lobideki "Tur süresi" ve zorluk çarpanı bunları etkilemez.
-const OWN_TIME_SEC = { film: 23, pixel: 25, wordle: 90, rota: routeGame.SEC, ...party.SEC };
+const OWN_TIME_SEC = { film: 23, pixel: 15, wordle: 90, rota: routeGame.SEC, ...party.SEC };
 const OWN_TIME_GAMES = new Set([...Object.keys(OWN_TIME_SEC), 'careerpath', 'mastermind', 'bigger', 'timefeel', 'needlestop']);
 const diffSec = (baseSec, diff) => {
   if (diff === 'easy') return Math.min(90, Math.round(baseSec * 1.25));

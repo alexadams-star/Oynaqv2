@@ -7,7 +7,7 @@ const maps = require('./data/route-maps.json');
 const extra = require('./data/map-extra.json');
 
 const IDS = ['isimsehir', 'haritabul', 'ikidogru', 'bomba', 'ikiharf', 'ansiklopedi'];
-const SEC = { isimsehir: 75, haritabul: 30, ikidogru: 90, bomba: 15, ikiharf: 60, ansiklopedi: 60 };
+const SEC = { isimsehir: 120, haritabul: 30, ikidogru: 90, bomba: 15, ikiharf: 60, ansiklopedi: 60 };
 const MAP_CATS = { 'Türkiye İlleri': 'tr', 'Dünya Ülkeleri': 'world' };
 let ctx;
 const init = c => { ctx = c; };
@@ -23,8 +23,8 @@ function timer(r, sec) {
 }
 
 /* ---------------- İsim Şehir ---------------- */
-const CATEGORIES = ['İsim', 'Şehir', 'Hayvan', 'Bitki', 'Eşya'];
-const LETTERS = 'ABCÇDEFGHİKLMNOPRSŞTUYZ';
+const CATEGORIES = ['İsim', 'Şehir', 'Hayvan', 'Bitki', 'Eşya', 'Ülke', 'Ünlü', 'İngilizce Kelime'];
+const LETTERS = 'ABCDEFGHİKLMNOPRSTUYZ';
 const REVIEW_SEC = 45;
 const norm = s => String(s).toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü0-9]/g, '');
 const startsOk = (word, letter) => norm(word).length >= 2 && norm(word)[0] === letter.toLocaleLowerCase('tr-TR');
@@ -120,7 +120,7 @@ const STAR_CATS = ['Ünlü 1', 'Ünlü 2', 'Ünlü 3'];
 const PAIR_LETTERS = 'ABDEHKLMNORSTUYZ';
 const fold = s => norm(s).replace(/ı/g, 'i').replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u');
 const catsOf = s => s.game === 'ikiharf' ? STAR_CATS : CATEGORIES;
-const wordOk = (s, w) => s.game === 'ikiharf' ? fold(w).length >= 3 && s.letters.every(c => fold(w).includes(c)) : startsOk(w, s.letter);
+const wordOk = (s, w, english) => s.game === 'ikiharf' ? fold(w).length >= 3 && s.letters.every(c => fold(w).includes(c)) : startsOk(w, s.letter) || (english && fold(w).length > 1 && fold(w).startsWith(fold(s.letter)));
 function initials(s, w) {
   const parts = w.split(' ').map(fold).filter(Boolean);
   return parts.length > 1 && [parts[0][0], parts[parts.length - 1][0]].sort().join('') === [...s.letters].sort().join('');
@@ -292,7 +292,7 @@ function score(r, rows) {
     return { revVal: s.letter, revExtra: 'Benzersiz ünlü 100, ortak 50 puan. Harfler ad ve soyadın baş harfleriyse 2 kat.' };
   }
   if (s.game === 'isimsehir') {
-    const valid = (pid, i) => { const w = (s.answers.get(pid) || [])[i]; return w && startsOk(w, s.letter) && !rejected(r, pid, i) ? norm(w) : ''; };
+    const valid = (pid, i) => { const w = (s.answers.get(pid) || [])[i]; return w && wordOk(s, w, CATEGORIES[i] === 'İngilizce Kelime') && !rejected(r, pid, i) ? norm(w) : ''; };
     const counts = CATEGORIES.map((_, i) => { const m = new Map(); for (const pid of s.answers.keys()) { const w = valid(pid, i); if (w) m.set(w, (m.get(w) || 0) + 1); } return m; });
     s.table = [];
     for (const p of r.players.values()) {
@@ -354,7 +354,7 @@ function view(r, p) {
         id: x.id, n: x.name, av: x.av, me: x.id === p.id,
         cells: cats.map((_, i) => {
           const w = (s.answers.get(x.id) || [])[i] || '', votes = s.objections.get(objectKey(x.id, i));
-          return { w, bad: !w || !wordOk(s, w), votes: votes ? votes.size : 0, mine: Boolean(votes && votes.has(p.id)), out: rejected(r, x.id, i) };
+          return { w, bad: !w || !wordOk(s, w, cats[i] === 'İngilizce Kelime'), votes: votes ? votes.size : 0, mine: Boolean(votes && votes.has(p.id)), out: rejected(r, x.id, i) };
         })
       })) : null,
       table: reveal ? s.table : null

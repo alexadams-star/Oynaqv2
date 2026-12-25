@@ -53,7 +53,7 @@ body[data-fx="night"] .fx-moon { opacity: .9; transform: none; animation: moonFl
 body[data-fx="day"] .fx-sun { opacity: .85; transform: none; animation: moonFloat 11s ease-in-out infinite alternate; }
 
 /* ---------- Genel ince cila ---------- */
-html { scroll-behavior: auto; } /* smooth, ekran yenilenirken sayfanın yukarı kayıp geri inmesine yol açıyordu */
+html { scroll-behavior: auto; overflow-anchor: none; } /* smooth, ekran yenilenirken sayfanın yukarı kayıp geri inmesine yol açıyordu */
 ::selection { background: rgba(167, 139, 250, .45); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: linear-gradient(#6d4fd6, #a855f7); border-radius: 99px; border: 2px solid #120d28; }

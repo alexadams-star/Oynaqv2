@@ -829,7 +829,7 @@ const GAMES = [
 const GN = Object.fromEntries(GAMES.map(g => [g[0], g[2]]));
 const GE = Object.fromEntries(GAMES.map(g => [g[0], g[1]]));
 // Kendi sabit süresi olan oyunlar: lobideki "Tur süresi" ayarı bunları etkilemez (sunucudaki OWN_TIME_SEC ile aynı).
-const OWN_TIME = { film: 'kare başına 4,5 sn (~23 sn)', pixel: '25 sn', wordle: '90 sn', rota: '2 dk', ansiklopedi: '60 sn yazma + 40 sn oylama', bomba: 'gizli fitil, bomba başı 12–20 sn', ikiharf: '60 sn + kontrol', isimsehir: '75 sn + kontrol', haritabul: '30 sn', ikidogru: '90 sn yazma, kişi başı 30 sn oylama', careerpath: 'kulüp sayısına göre ~30–45 sn', songburst: 'kesit uzunluklarına göre', mastermind: '2 dk', bigger: '30 sn', timefeel: 'hedef süreye göre', needlestop: '14 sn', auction: 'ürün başına 25 sn (~5 dk)', battleship: '~10 dk' };
+const OWN_TIME = { film: 'kare başına 4,5 sn (~23 sn)', pixel: '15 sn', wordle: '90 sn', rota: '2 dk', ansiklopedi: '60 sn yazma + 40 sn oylama', bomba: 'gizli fitil, bomba başı 12–20 sn', ikiharf: '60 sn + kontrol', isimsehir: '120 sn + kontrol', haritabul: '30 sn', ikidogru: '90 sn yazma, kişi başı 30 sn oylama', careerpath: 'kulüp sayısına göre ~30–45 sn', songburst: 'kesit uzunluklarına göre', mastermind: '2 dk', bigger: '30 sn', timefeel: 'hedef süreye göre', needlestop: '14 sn', auction: 'ürün başına 25 sn (~5 dk)', battleship: '~10 dk' };
 function timeSetting(sel) {
   const own = Object.keys(OWN_TIME);
   const timeSel = sel('time', [[10, 'Tur süresi: 10 sn'], [15, 'Tur süresi: 15 sn'], [20, 'Tur süresi: 20 sn'], [30, 'Tur süresi: 30 sn']]);
@@ -2552,7 +2552,8 @@ function delaunay(pts) {
 // Kaynak fotoğrafı üçgen üçgen ortak yüz şekline büker.
 function warpFace(cv, from, to, tris) {
   const out = newCanvas(MW, MH), g = out.getContext('2d');
-  g.fillStyle = '#4a4555'; g.fillRect(0, 0, MW, MH);
+  const blur = newCanvas(24, 30); blur.getContext('2d').drawImage(cv, 0, 0, 24, 30);
+  g.imageSmoothingQuality = 'high'; g.drawImage(blur, 0, 0, MW, MH);
   for (const [i, j, k] of tris) {
     const [x0, y0] = from[i], [x1, y1] = from[j], [x2, y2] = from[k], d0 = to[i], d1 = to[j], d2 = to[k];
     const den = x0 * (y1 - y2) + x1 * (y2 - y0) + x2 * (y0 - y1);
@@ -2581,7 +2582,39 @@ function faceMask(p) {
   g.closePath(); g.fill();
   return g.getImageData(0, 0, MW, MH).data;
 }
-// İki yüzü eşit oranda karıştırır; önce renk ve ışık farkını giderir ki biri baskın çıkmasın.
+// Çok bantlı (piramit) harmanlama: dikiş izi kalmadan, detaylar bulanmadan birleştirir.
+function shrink(a, w, h) {
+  const W = (w + 1) >> 1, H = (h + 1) >> 1, t = new Float32Array(W * h), o = new Float32Array(W * H);
+  for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) {
+    const c = 2 * x, at = d => a[y * w + Math.max(0, Math.min(w - 1, c + d))];
+    t[y * W + x] = (at(-2) + 4 * at(-1) + 6 * at(0) + 4 * at(1) + at(2)) / 16;
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = 2 * y, at = d => t[Math.max(0, Math.min(h - 1, c + d)) * W + x];
+    o[y * W + x] = (at(-2) + 4 * at(-1) + 6 * at(0) + 4 * at(1) + at(2)) / 16;
+  }
+  return o;
+}
+function grow(a, W, H, w, h) {
+  const o = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const fy = Math.min(H - 1, y / 2), y0 = fy | 0, y1 = Math.min(H - 1, y0 + 1), v = fy - y0;
+    for (let x = 0; x < w; x++) {
+      const fx = Math.min(W - 1, x / 2), x0 = fx | 0, x1 = Math.min(W - 1, x0 + 1), u = fx - x0;
+      o[y * w + x] = (a[y0 * W + x0] * (1 - u) + a[y0 * W + x1] * u) * (1 - v) + (a[y1 * W + x0] * (1 - u) + a[y1 * W + x1] * u) * v;
+    }
+  }
+  return o;
+}
+function pyramidBlend(top, base, mask, w, h, levels = 5) {
+  if (!levels) return base.map((v, i) => v + (top[i] - v) * mask[i]);
+  const W = (w + 1) >> 1, H = (h + 1) >> 1, ts = shrink(top, w, h), bs = shrink(base, w, h);
+  const low = grow(pyramidBlend(ts, bs, shrink(mask, w, h), W, H, levels - 1), W, H, w, h);
+  const tu = grow(ts, W, H, w, h), bu = grow(bs, W, H, w, h);
+  return low.map((v, i) => { const t = top[i] - tu[i], b = base[i] - bu[i]; return v + b + (t - b) * mask[i]; });
+}
+// İki yüzü yarı yarıya karıştırıp tek bir fotoğrafın saçı ve arka planı üzerine oturtur.
+// a: ana fotoğraf, b: diğer fotoğraf (ikisi de ortak yüz şekline bükülmüş).
 function blendFaces(a, b, mask) {
   const A = a.getContext('2d').getImageData(0, 0, MW, MH), B = b.getContext('2d').getImageData(0, 0, MW, MH);
   const stats = d => [0, 1, 2].map(c => {
@@ -2590,26 +2623,25 @@ function blendFaces(a, b, mask) {
     const m = s / (n || 1);
     return [m, Math.sqrt(Math.max(1, q / (n || 1) - m * m))];
   });
-  const sa = stats(A.data), sb = stats(B.data), face = newCanvas(MW, MH), mix = newCanvas(MW, MH);
-  const fg = face.getContext('2d'), mg = mix.getContext('2d'), F = fg.createImageData(MW, MH), M = mg.createImageData(MW, MH);
-  for (let i = 0; i < F.data.length; i += 4) {
-    for (let c = 0; c < 3; c++) {
-      const m = (sa[c][0] + sb[c][0]) / 2, d = (sa[c][1] + sb[c][1]) / 2;
-      const va = (A.data[i + c] - sa[c][0]) * d / sa[c][1] + m, vb = (B.data[i + c] - sb[c][0]) * d / sb[c][1] + m;
-      F.data[i + c] = (va + vb) / 2; M.data[i + c] = (A.data[i + c] + B.data[i + c]) / 2;
+  const sa = stats(A.data), sb = stats(B.data), N = MW * MH, alpha = new Float32Array(N);
+  for (let i = 0; i < N; i++) alpha[i] = mask[i * 4 + 3] / 255;
+  const out = newCanvas(MW, MH), g = out.getContext('2d'), O = g.createImageData(MW, MH);
+  for (let c = 0; c < 3; c++) {
+    const top = new Float32Array(N), base = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      // Ten rengi ana fotoğrafa uyarlanır ki boyun ve alın aynı tonda kalsın.
+      const vb = (B.data[i * 4 + c] - sb[c][0]) * Math.min(1.3, sa[c][1] / sb[c][1]) + sa[c][0];
+      base[i] = A.data[i * 4 + c];
+      top[i] = (base[i] + vb) / 2;
     }
-    F.data[i + 3] = mask[i + 3]; M.data[i + 3] = 255;
+    // Hafif keskinleştirme: ortalama alınınca kaybolan göz ve dudak detayları geri gelir.
+    const half = shrink(top, MW, MH), soft = grow(half, (MW + 1) >> 1, (MH + 1) >> 1, MW, MH);
+    for (let i = 0; i < N; i++) top[i] += (top[i] - soft[i]) * .5;
+    const res = pyramidBlend(top, base, alpha, MW, MH);
+    for (let i = 0; i < N; i++) O.data[i * 4 + c] = res[i];
   }
-  fg.putImageData(F, 0, 0); mg.putImageData(M, 0, 0);
-  // Arka plan ve saç iki fotoğraftan yumuşatılarak alınır: hayalet görüntü olmaz.
-  const small = newCanvas(40, 50), tiny = small.getContext('2d');
-  tiny.drawImage(mix, 0, 0, 40, 50);
-  const out = newCanvas(MW, MH), g = out.getContext('2d');
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  const soft = newCanvas(160, 200), sg = soft.getContext('2d');
-  sg.imageSmoothingQuality = 'high'; sg.drawImage(small, 0, 0, 160, 200);
-  g.drawImage(soft, 0, 0, MW, MH);
-  g.drawImage(face, 0, 0);
+  for (let i = 3; i < O.data.length; i += 4) O.data[i] = 255;
+  g.putImageData(O, 0, 0);
   return out;
 }
 function morphFaces(fa, fb) {
@@ -2618,7 +2650,9 @@ function morphFaces(fa, fb) {
   const to = withRim(avg), tris = delaunay(to);
   // Her fotoğrafta halka kendi yüzünden, çerçeve noktaları ortak konumdan geri dönüştürülür.
   const source = (t, p) => withRim(p).map(t.from);
-  return blendFaces(warpFace(fa.cv, source(ta, pa), to, tris), warpFace(fb.cv, source(tb, pb), to, tris), faceMask(avg));
+  const wa = warpFace(fa.cv, source(ta, pa), to, tris), wb = warpFace(fb.cv, source(tb, pb), to, tris);
+  const eyes = f => Math.hypot(f.pts[263][0] - f.pts[33][0], f.pts[263][1] - f.pts[33][1]);
+  return eyes(fa) >= eyes(fb) ? blendFaces(wa, wb, faceMask(avg)) : blendFaces(wb, wa, faceMask(avg));
 }
 function buildMergedFace(urls) {
   const key = urls.join('|');
@@ -2784,7 +2818,7 @@ function draw() {
     if (sel) { try { $(f).setSelectionRange(sel[0], sel[1]); } catch (e) {} }
   }
   if (same) {
-    window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+    if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, left: 0, behavior: 'instant' });
     requestAnimationFrame(() => { app.style.minHeight = ''; });
   }
   timePodium();

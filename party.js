@@ -14,7 +14,7 @@
 .pg-cells button.voted{outline:2px solid #ef4444}
 .pg-cells button.out{background:#7f1d1d;text-decoration:line-through}
 .pg-table{overflow-x:auto}.pg-table table{width:100%;border-collapse:collapse;font-size:13.5px}
-.pg-table td,.pg-table th{padding:6px 5px;border-bottom:1px solid #a78bfa33;text-align:left}
+.pg-table td,.pg-table th{white-space:nowrap;padding:6px 5px;border-bottom:1px solid #a78bfa33;text-align:left}
 .pg-table small{display:block;color:#fbbf24;font-weight:800}
 .pg-map{position:relative;border-radius:18px;overflow:hidden;border:1px solid #a78bfa55;background:#0f2338}
 .pg-map svg{display:block;width:100%;height:min(52vh,460px);touch-action:none;cursor:crosshair}
@@ -48,7 +48,7 @@
     const head = `<div class="pg-letter">${esc(g.letter)}</div>`;
     if (g.step === 'write') {
       return `<div class="card pop">${head}<p class="mu" style="text-align:center">${s.game === 'ikiharf' ? 'Adında bu iki harf de geçen ünlüler yaz. Baş harfleriyse puan 2 kat!' : 'Her kutuya bu harfle başlayan bir kelime yaz.'}</p>
-        ${g.cats.map((c, i) => `<div class="pg-field"><label for="is${s.round}_${i}">${c}</label><input id="is${s.round}_${i}" autocomplete="off" autocapitalize="words" maxlength="40" value="${esc(draft[i] || g.mine[i] || '')}" ${g.ready ? 'disabled' : ''} oninput="pgType(${i},this)"></div>`).join('')}
+        ${g.cats.map((c, i) => `<div class="pg-field"><label for="is${s.round}_${i}">${c}</label><input id="is${s.round}_${i}" autocomplete="off" autocapitalize="words" enterkeyhint="next" onkeydown="if(event.key==='Enter'){const n=document.getElementById('is${s.round}_${i + 1}');n?n.focus():this.blur()}" maxlength="40" value="${esc(draft[i] || g.mine[i] || '')}" ${g.ready ? 'disabled' : ''} oninput="pgType(${i},this)"></div>`).join('')}
         <button type="button" class="o" onclick="pgReady()" ${g.ready ? 'disabled' : ''}>${g.ready ? 'Diğerleri bekleniyor…' : 'BİTİRDİM'}</button><p class="mu">${g.readyCount}/${s.players.length} kişi bitirdi</p></div>`;
     }
     if (g.step === 'review') {

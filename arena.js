@@ -161,9 +161,9 @@
     return `M${CX} ${CY} L${CX - 70} ${CY} A70 70 0 ${v > 180 ? 1 : 0} 1 ${ex.toFixed(1)} ${ey.toFixed(1)} Z`;
   }
   function dialBase(showTop) {
-    const ticks = [0, 90, 180, 270].map(d => {
+    const ticks = [0].map(d => {
       const [ax, ay] = polar(d, R + 6), [bx, by] = polar(d, R + 14), [tx, ty] = polar(d, R + 28);
-      return `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#cbd5ff" stroke-width="2"/>${d === 90 && showTop === false ? '' : `<text x="${tx}" y="${ty + 4}" text-anchor="middle" font-size="11" fill="#cbd5ff" font-weight="800">${d}°</text>`}`;
+      return `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#cbd5ff" stroke-width="2"/><text x="${tx}" y="${ty + 4}" text-anchor="middle" font-size="11" fill="#cbd5ff" font-weight="800">${d}°</text>`;
     }).join('');
     return `<defs><linearGradient id="arArc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b82f6"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
         <radialGradient id="arDialBg" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#2a3578"/><stop offset="1" stop-color="#0d1330"/></radialGradient></defs>
