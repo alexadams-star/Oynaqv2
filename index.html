@@ -605,6 +605,7 @@ button.auc-pm1{width:54px;height:54px;min-height:0;padding:0;font-size:28px;bord
 <script src="/socket.io/socket.io.js"></script>
 <script src="/game-art.js"></script>
 <script src="/route.js"></script>
+<script src="/party.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -776,6 +777,10 @@ const GAMES = [
   ['film', '🎞️', 'Kareden Filmi Bil', 'Gerçek film karelerinden filmi tahmin et', '2+ kişi · ~6 dk', 'Farklı sahneler sırayla açılır; erken karede bilen en yüksek puanı alır.'],
   ['pixel', '🧩', 'Pikseli Aç', 'Pikseller açıldıkça tek tahminde bul', '2+ kişi · ~4 dk', 'Görsel başta çok pikselli gelir, zamanla netleşir. Tek tahmin hakkın var; doğru cevabı erken bulan daha çok puan alır.'],
   ['rota', '🗺️', 'Rota Bul', 'İki yeri komşulardan bağla', '1+ kişi · ~8 dk', 'İki ülke ya da iki il verilir. Komşuları tahmin ederek ikisi arasında kesintisiz bir yol kur. Az tahminle ve hızlı tamamlayan çok puan alır.'],
+  ['isimsehir', '🔠', 'İsim Şehir', 'Harfi al, kutuları doldur', '2+ kişi · ~8 dk', 'Gelen harfle isim, şehir, hayvan, bitki ve eşya yaz. Sonra birlikte kontrol edin; benzersiz cevap daha çok puan getirir.'],
+  ['haritabul', '📍', 'Haritada Bul', 'Yerine dokun, en yakın kazanır', '1+ kişi · ~4 dk', 'Bir il ya da ülke sorulur. Haritada yerine dokun; tam isabet en çok puanı, yakın olan mesafeye göre puan alır.'],
+  ['ikidogru', '🤥', 'İki Doğru Bir Yalan', 'Arkadaşlarının yalanını yakala', '3+ kişi · ~8 dk', 'Herkes kendisi hakkında iki doğru, bir yalan yazar. Sırayla herkesin yalanını bulmaya çalışırsınız.'],
+  ['bizim', '✍️', 'Bizim Sorular', 'Grubunuza özel sorular', '2+ kişi · ~5 dk', 'Lobide eklediğiniz sorular sorulur. Soruyu yazan o sorudan puan almaz.'],
   ['wordle', '🟩', 'Wordle', 'Herkes aynı kelimeyi çözer', '2+ kişi · ~4 dk', 'Aynı gizli Türkçe kelimeyi en fazla 6 denemede bul. Yeşil doğru konumu, sarı kelimedeki harfi gösterir.'],
   ['kelimelik', '🔤', 'Kelimelik', 'Açılan harflerden kelimeyi kap', '2+ kişi · ~3 dk', 'Harfler sırayla açılır; istediğin an tahmin gönder. İlk doğru bilen en yüksek puanı alır.'],
   ['bagdastirici', '🧩', 'Bağdaştırıcı', 'Ortak bağlantıyı bul', '2+ kişi · ~4 dk', 'Birbiriyle ilişkili kelimeleri ortak bir kavramla bağla. Hazır cevaplar ve oda sahibi değerlendirmesi kullanılır.'],
@@ -821,7 +826,7 @@ const GAMES = [
 const GN = Object.fromEntries(GAMES.map(g => [g[0], g[2]]));
 const GE = Object.fromEntries(GAMES.map(g => [g[0], g[1]]));
 // Kendi sabit süresi olan oyunlar: lobideki "Tur süresi" ayarı bunları etkilemez (sunucudaki OWN_TIME_SEC ile aynı).
-const OWN_TIME = { film: 'kare başına 4,5 sn (~23 sn)', pixel: '25 sn', wordle: '90 sn', rota: '2 dk', careerpath: 'kulüp sayısına göre ~30–45 sn', songburst: 'kesit uzunluklarına göre', mastermind: '2 dk', bigger: '30 sn', timefeel: 'hedef süreye göre', needlestop: '14 sn', auction: 'ürün başına 25 sn (~5 dk)', battleship: '~10 dk' };
+const OWN_TIME = { film: 'kare başına 4,5 sn (~23 sn)', pixel: '25 sn', wordle: '90 sn', rota: '2 dk', isimsehir: '75 sn + kontrol', haritabul: '30 sn', ikidogru: '90 sn yazma, kişi başı 30 sn oylama', careerpath: 'kulüp sayısına göre ~30–45 sn', songburst: 'kesit uzunluklarına göre', mastermind: '2 dk', bigger: '30 sn', timefeel: 'hedef süreye göre', needlestop: '14 sn', auction: 'ürün başına 25 sn (~5 dk)', battleship: '~10 dk' };
 function timeSetting(sel) {
   const own = Object.keys(OWN_TIME);
   const timeSel = sel('time', [[10, 'Tur süresi: 10 sn'], [15, 'Tur süresi: 15 sn'], [20, 'Tur süresi: 20 sn'], [30, 'Tur süresi: 30 sn']]);
@@ -840,7 +845,7 @@ const amHint = () => {
   if (cfg.answerMode === 'open') return AM_OPEN.has(g) ? 'Şıklar gizlenir; cevabı yazarsın. Yanlış tahminde kısa bekleme olur (en fazla 3 hak; Kareden Filmi Bil’de 6).' : AM_OPTS.has(g) ? 'Bu oyun zaten şıksız.' : '';
   return '';
 };
-const K = { rota: 'txt', duel321: 'txt', celebrityage: 'num', careerpath: 'txt', uniqueanswer: 'txt', shadetile: 'opt', mastermind: 'txt', lightsout: 'txt', smallestunique: 'num', locationmemory: 'opt', lasermirrors: 'opt', fillvessel: 'num', timefeel: 'num', needlestop: 'num', different: 'txt', guessarena: 'num', closest: 'num', priceguess: 'num', comparison: 'opt', emoji: 'txt', song: 'opt', songburst: 'opt', film: 'txt', pixel: 'txt', kelimelik: 'txt', bagdastirici: 'txt', yks: 'opt', nadir: 'opt', tabu: 'txt', bigger: 'opt', animation: 'opt', records: 'opt' };
+const K = { bizim: 'opt', isimsehir: 'txt', haritabul: 'opt', ikidogru: 'opt', rota: 'txt', duel321: 'txt', celebrityage: 'num', careerpath: 'txt', uniqueanswer: 'txt', shadetile: 'opt', mastermind: 'txt', lightsout: 'txt', smallestunique: 'num', locationmemory: 'opt', lasermirrors: 'opt', fillvessel: 'num', timefeel: 'num', needlestop: 'num', different: 'txt', guessarena: 'num', closest: 'num', priceguess: 'num', comparison: 'opt', emoji: 'txt', song: 'opt', songburst: 'opt', film: 'txt', pixel: 'txt', kelimelik: 'txt', bagdastirici: 'txt', yks: 'opt', nadir: 'opt', tabu: 'txt', bigger: 'opt', animation: 'opt', records: 'opt' };
 const AVATARS = ['🦊','🐼','🐸','🦄','🐙','🐯','🐵','🦁','🐨','🐧','🐲','🐺','🐹','🐻','🐰','🦋','🐢','🐬','🦖'];
 let selectedAvatar = (()=>{try{return localStorage.getItem('avatar')||'🦊'}catch(e){return '🦊'}})();
 function chooseAvatar(a){selectedAvatar=a;try{localStorage.setItem('avatar',a)}catch(e){};draw();}
@@ -1289,11 +1294,11 @@ function setGameGroup(group){ activeGameGroup=group; activeGameCat='all'; draw()
 function setGameCat(id){ activeGameCat=id; draw(); }
 function setGameQuery(v){ gameQuery=v; draw(); }
 const GAME_CATS = [
-  ['bilgi',  '🧠', 'Bilgi & Tahmin',        '#8b5cf6', ['tf','quiz','liar','closest','priceguess','comparison','guessarena','records','yks','plate','flag','rota']],
-  ['sosyal', '🎭', 'Sosyal & Eğlenceli',    '#ec4899', ['wyr','ml','survey','nadir','different','uniqueanswer','palavra','imposter','werewolf','codenames','tabu']],
+  ['bilgi',  '🧠', 'Bilgi & Tahmin',        '#8b5cf6', ['tf','quiz','liar','closest','priceguess','comparison','guessarena','records','yks','plate','flag','rota','haritabul']],
+  ['sosyal', '🎭', 'Sosyal & Eğlenceli',    '#ec4899', ['ikidogru','bizim','wyr','ml','survey','nadir','different','uniqueanswer','palavra','imposter','werewolf','codenames','tabu']],
   ['film',   '🎬', 'Film, Dizi & Ünlüler',  '#f97316', ['film','emoji','quote','universe','animation','pixel','celebrity','celebritytr','celebrityworld','celebmerge','celebrityage']],
   ['muzik',  '🎵', 'Müzik',                 '#06b6d4', ['song','songburst']],
-  ['kelime', '🔤', 'Kelime & Dil',          '#22c55e', ['wordle','kelimelik','bagdastirici','proverb']],
+  ['kelime', '🔤', 'Kelime & Dil',          '#22c55e', ['wordle','kelimelik','bagdastirici','proverb','isimsehir']],
   ['zeka',   '🧩', 'Hafıza & Zeka',         '#3b82f6', ['shadetile','mastermind','lightsout','smallestunique','locationmemory','lasermirrors']],
   ['refleks','⚡', 'Refleks & Zamanlama',  '#14b8a6', ['timefeel','needlestop','fillvessel']],
   ['duello', '⚔️', 'Düello (2 kişi)',       '#ef4444', ['quoridor','auction','battleship']],
@@ -1525,6 +1530,7 @@ function home() {
     <div class="mu">Yayın yaparken oda kodu ekranda ve adres çubuğunda görünmez. Kodu yine de panoya kopyalayıp izleyicilerine yollayabilirsin. Ayar yalnızca bu cihaza uygulanır.</div>
   </div>
   ${soloHTML()}
+  ${weeklyHTML()}
   <div class="card"><h2>📅 Günlük meydan okuma</h2><p class="mu">Her gün yenilenen tek kişilik Wordle. Aynı gün herkes aynı kelimeyi çözer.</p><button class="o" onclick="openDailyWordle()">Günün Wordle’ını oyna</button><button class="x" onclick="cfg.game='film';mkDailyFilmRoom()">Günün Kareden Filmi’ni tek başına oyna</button></div>
   <div class="section-title"><h2>Oyun modları</h2><span class="pill">${GAMES.length}</span></div>
   ${gameCardsHTML(false)}
@@ -1742,6 +1748,7 @@ function lobby(s) {
   <div class="card"><h2>Seçilen oyunlar</h2><div class="chips">${selected.map(id => `<span class="chip on">${GE[id] || '🎮'} ${esc(GN[id] || id)}</span>`).join('') || '<span class="mu">Henüz seçim yapılmadı.</span>'}</div></div>
   ${lc.game === 'tabu' && !lc.mixMode && window.tabuLobbyHTML ? tabuLobbyHTML(s) : ''}
   ${room}
+  ${customHTML(s)}${nightHTML(s)}${weeklyHTML()}
   <button class="x" onclick="leaveRoom()">Odadan ayrıl</button>
   ${host ? `<button type="button" class="startbar" onclick="cfg.mixMode ? sock.emit('start',cfg) : launchGame(cfg.game)">▶ Oyunu başlat</button>` : ''}`;
 }
@@ -1922,7 +1929,7 @@ const GAME_HELP = {
   codenames: 'Takım liderinin verdiği tek kelimelik ipucu ve sayıya göre takım kelimelerini bul; siyah karttan kaçın.', werewolf: 'Gizli rolünün gece yeteneğini kullan, gündüz tartış ve oylamayla vampiri bul.', imposter: 'Gizli kelimene uygun ipucu ver; farklı kelimeyi alan oyuncuyu oylamayla ortaya çıkar.',
   logo: 'Gösterilen logonun hangi markaya ait olduğunu seçeneklerden bul.', celebrity: 'Fotoğraftaki ünlüyü seçeneklerden tanı.', celebritytr: 'Fotoğraftaki Türk ünlüyü seçeneklerden tanı.', celebrityworld: 'Fotoğraftaki yabancı ünlüyü seçeneklerden tanı.', celebmerge: 'Portredeki iki ünlüyü bul. Görünümü değiştirerek incele; yalnızca birini bilirsen yarım puan alırsın.', footballer: 'Fotoğraftaki futbolcuyu seçeneklerden tanı.', clublogo: 'Gösterilen futbol kulübü armasını seçeneklerden bul.', flag: 'Bayrağın hangi ülkeye ait olduğunu seç.', universe: 'Film ve dizi evrenleriyle ilgili soruyu doğru yanıtla.', yks: 'TYT/AYT sorusunu dikkatle oku ve doğru seçeneği işaretle.',
   battleship: 'Gemilerini denize elinle yerleştir, sonra sırayla rakibin karelerine atış yap. İsabet edersen tekrar atarsın; tüm gemileri ilk batıran kazanır.', mastermind: 'Altı renkten oluşan dört yuvalı gizli şifreyi 10 denemede bul. Altın pim: doğru renk ve yer. Beyaz pim: doğru renk, yanlış yer.',
-  rota: 'Verilen iki yeri birbirine bağla: sırayla il ya da ülke yaz. Yeşil en kısa yolda, turuncu yakın, kırmızı uzak demektir.', wordle: 'Gizli kelimeyi en fazla altı denemede bul. Renkler harflerin doğru konumunu ve kelimede olup olmadığını gösterir.', kelimelik: 'Açılan harflerden gizli kelimeyi bul ve ilk sen gönder.', bagdastirici: 'Verilen kelimelerin ortak bağlantısını yaz; oda sahibi cevapları değerlendirebilir.', palavra: 'İnandırıcı bir blöf yaz, sonra karışan cevaplar arasından gerçeği bul.', survey: 'Anket sorusuna cevap ver; popüler seçenek daha çok puan getirir.', nadir: 'Yüz Kişiye Sorduk oyununun tersi: En az kişinin seçtiği şıkkı bul, daha yüksek puan kazan.', bigger: 'İki nesneyi aynı ölçüye göre kıyasla ve değeri daha büyük olanı seç. Gerçek değerler tur bitince açılır.'
+  isimsehir: 'Gelen harfle kutuları doldur, sonra geçersiz cevaplara itiraz edin.', haritabul: 'Sorulan yeri haritada işaretle ve onayla.', ikidogru: 'Kendin hakkında iki doğru bir yalan yaz; sonra başkalarının yalanını bul.', bizim: 'Odadakilerin yazdığı soruları cevapla.', rota: 'Verilen iki yeri birbirine bağla: sırayla il ya da ülke yaz. Yeşil en kısa yolda, turuncu yakın, kırmızı uzak demektir.', wordle: 'Gizli kelimeyi en fazla altı denemede bul. Renkler harflerin doğru konumunu ve kelimede olup olmadığını gösterir.', kelimelik: 'Açılan harflerden gizli kelimeyi bul ve ilk sen gönder.', bagdastirici: 'Verilen kelimelerin ortak bağlantısını yaz; oda sahibi cevapları değerlendirebilir.', palavra: 'İnandırıcı bir blöf yaz, sonra karışan cevaplar arasından gerçeği bul.', survey: 'Anket sorusuna cevap ver; popüler seçenek daha çok puan getirir.', nadir: 'Yüz Kişiye Sorduk oyununun tersi: En az kişinin seçtiği şıkkı bul, daha yüksek puan kazan.', bigger: 'İki nesneyi aynı ölçüye göre kıyasla ve değeri daha büyük olanı seç. Gerçek değerler tur bitince açılır.'
 };
 function instructionBand(s) {
   const title = GN[s.game] || s.game;
@@ -2284,6 +2291,7 @@ function play(s) {
   if (s.game === 'mastermind') return instructionBand(s) + playMastermind(s);
   if (s.game === 'auction') return playAuction(s);
   if (s.game === 'guessarena') return `${mixBanner(s)}${instructionBand(s)}${arenaUI(s,s.q||{},s.phase==='reveal')}${board(s)}`;
+  if (PARTY_GAMES.includes(s.game)) return instructionBand(s) + playParty(s);
   if (s.game === 'rota') return instructionBand(s) + playRoute(s);
   if (s.game === 'wordle') return instructionBand(s) + playWordle(s);
   if (s.game === 'kelimelik') return instructionBand(s) + playKelimelik(s);
@@ -2429,6 +2437,7 @@ function end(s) {
     <h2>🌙 Gecenin genel puan tablosu</h2>
     ${night.map((p, i) => `<div class="pl"><span>${['🥇', '🥈', '🥉'][i] || (i + 1)}</span><span class="av">${p.av}</span><b>${esc(p.name)}</b><b style="flex:none">${p.night}</b></div>`).join('')}
   </div>
+  ${nightHTML(s)}
   ${s.host === s.me && s.solo ? `<button class="g" onclick="sock.emit('solo:again')">🔁 Botlarla tekrar oyna</button>` : ''}
   ${s.host === s.me && !s.solo ? `<button class="g" onclick="sock.emit('rematch')">🔁 Hızlı rövanş</button>` : ''}
   ${s.host === s.me ? `<button class="o" onclick="sock.emit('stop')">Yeni oyun seç</button><button class="x" onclick="sock.emit('reset')">Gece puanlarını sıfırla</button>` : '<p class="mu">Oda sahibi yeni oyunu seçecek.</p>'}</div>`;

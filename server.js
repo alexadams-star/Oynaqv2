@@ -402,12 +402,14 @@ const awards = require('./awards');
 const laser = require('./laser');
 const duel321 = require('./duel321');
 const routeGame = require('./route-game');
+const party = require('./party-games');
+const extras = require('./extras');
 const { setTimeout, clearTimeout } = require('./room-clock');
-const MIX_ALLOWED = new Set(['rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
+const MIX_ALLOWED = new Set(['isimsehir', 'haritabul', 'ikidogru', 'bizim', 'rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
 const MIX_FORBIDDEN = new Set(['quoridor', 'quoridor4', 'codenames', 'werewolf', 'imposter', 'tabu']);
 const ALL_GAMES = new Set([
   'quoridor', 'quoridor4',
-  'duel321', 'rota',
+  'duel321', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'bizim',
   'tf', 'closest', 'priceguess', 'comparison', 'guessarena', 'quiz', 'liar', 'wyr', 'ml', 'emoji',
   'codenames', 'werewolf', 'imposter', 'song', 'songburst', 'film', 'pixel', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks',
   'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'tabu', 'auction', 'celebrityage', 'careerpath', 'battleship'
@@ -483,7 +485,7 @@ const clamp = (v, a, b, d) => {
   return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d;
 };
 // Kendi sabit süresi olan oyunlar: lobideki "Tur süresi" ve zorluk çarpanı bunları etkilemez.
-const OWN_TIME_SEC = { film: 23, pixel: 25, wordle: 90, rota: routeGame.SEC };
+const OWN_TIME_SEC = { film: 23, pixel: 25, wordle: 90, rota: routeGame.SEC, ...party.SEC };
 const OWN_TIME_GAMES = new Set([...Object.keys(OWN_TIME_SEC), 'careerpath', 'mastermind', 'bigger', 'timefeel', 'needlestop']);
 const diffSec = (baseSec, diff) => {
   if (diff === 'easy') return Math.min(90, Math.round(baseSec * 1.25));
@@ -630,7 +632,7 @@ function getActiveDifficulty(r) {
 }
 
 // Üst üste doğru cevap serisi: 3 ve üzeri her doğruda +50 puan (yalnızca bireysel modda).
-const SERIES_GAMES = new Set(['rota','tf','quiz','comparison','liar','animation','records','proverb','quote','plate','yks','logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe','shadetile','locationmemory','lasermirrors','emoji','song','songburst','film','pixel','careerpath','wordle','kelimelik']);
+const SERIES_GAMES = new Set(['bizim','rota','tf','quiz','comparison','liar','animation','records','proverb','quote','plate','yks','logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe','shadetile','locationmemory','lasermirrors','emoji','song','songburst','film','pixel','careerpath','wordle','kelimelik']);
 function applyStreaks(r, g, q) {
   if (r.mode === 'team' || !SERIES_GAMES.has(g) || q.skipped || q.title === 'Kaynak bulunamadı') return [];
   const media = ['emoji','song','songburst','film','pixel','careerpath'].includes(g);
@@ -1050,7 +1052,7 @@ pushNew(PRICE_GUESS_BANK, v24Content.PRICE);
 pushNew(yksBank, v24Content.YKS);
 
 const QCAT_BANK = { priceguess: null, tf: 'TF_BANK', closest: 'CLOSEST_BANK', quiz: 'QUIZ_BANK', liar: 'LIAR_BANK', wyr: 'WYR_BANK', ml: 'ML_BANK', emoji: 'EMOJI_BANK', yks: null };
-const gameCats = g => g === 'rota' ? Object.keys(routeGame.CATS) : (g === 'priceguess' ? PRICE_GUESS_BANK : g === 'pixel' ? pixelPool : g === 'yks' ? yksBank : bank[QCAT_BANK[g]] || []).map(x => x.c);
+const gameCats = g => g === 'rota' || g === 'haritabul' ? Object.keys(routeGame.CATS) : (g === 'priceguess' ? PRICE_GUESS_BANK : g === 'pixel' ? pixelPool : g === 'yks' ? yksBank : bank[QCAT_BANK[g]] || []).map(x => x.c);
 function sanitizeCats(arr, game) {
   if (!Array.isArray(arr)) return [];
   const ok = new Set(gameCats(game));
@@ -1208,6 +1210,7 @@ function finishBattleship(r, winnerId, reason = '') {
   b.result = winnerId ? `${(r.players.get(winnerId) || {}).name || 'Oyuncu'} kazandı! ${reason}` : `${reason || 'Süre doldu.'} Oyun berabere bitti.`;
   r.phase = 'end'; r.awards = awards.assign(r);
   for (const p of r.players.values()) p.night += p.score;
+  extras.record(r);
   push(r);
 }
 
@@ -1463,6 +1466,10 @@ function startRound(r) {
     r.q = { t: item.t, o: item.o, v: item.v, x: item.x, c: item.c, u: '' };
   } else if (['logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe'].includes(gameId)) {
     return startVisualRound(r, gameId, sec, diff);
+  } else if (party.has(gameId)) {
+    party.start(r, gameId);
+  } else if (gameId === 'bizim') {
+    r.q = extras.question(r);
   } else if (gameId === 'rota') {
     r.route = routeGame.create(r.cfg.cats, diff, r.usedKeys);
     r.q = { t: 'Rotayı tamamla', c: r.route.cat };
@@ -1531,7 +1538,7 @@ function startRound(r) {
   applyAnswerMode(r, gameId);
   if(gameId==='bigger'){clearTimeout(r.timer);r.activeSec=30;r.deadline=Date.now()+30000;r.timer=setTimeout(()=>reveal(r),30400);}
   if(gameId==='mastermind'){clearTimeout(r.timer);r.activeSec=MM_SEC;r.deadline=Date.now()+MM_SEC*1000;r.timer=setTimeout(()=>reveal(r),MM_SEC*1000+400);}
-  else r.timer = setTimeout(() => { if (gameId === 'palavra' && r.palavra && r.palavra.phase === 'bluff') beginPalavraVote(r); else reveal(r); }, sec * 1000 + 400);
+  else r.timer = setTimeout(() => { if (party.has(gameId) && party.timeUp(r)) return; if (gameId === 'palavra' && r.palavra && r.palavra.phase === 'bluff') beginPalavraVote(r); else reveal(r); }, sec * 1000 + 400);
   if ((gameId === 'timefeel' && r.timefeel) || (gameId === 'needlestop' && r.needlestop)) {
     const tsec = gameId === 'timefeel' ? Math.ceil(r.timefeel.target) + 14 : 14; // sayma/ibre için ayrı süre
     clearTimeout(r.timer);
@@ -1926,6 +1933,8 @@ function reveal(r) {
     }
     revVal = target;
     revExtra = kind === 'balls' ? 'Ekranda gösterilen toplam top sayısı.' : kind === 'trajectory' ? 'Topun düştüğü yatay konum.' : kind === 'angle' ? 'Hedef çubuğun açısı.' : 'Gerçek kesim yüzdesi.';
+  } else if (party.has(g) && r.party) {
+    ({ revVal, revExtra } = party.score(r, rows));
   } else if (g === 'rota' && r.route) {
     const rt = r.route;
     for (const p of r.players.values()) {
@@ -1968,9 +1977,9 @@ function reveal(r) {
     revExtra = g === 'nadir'
       ? 'En az seçilen seçenek en yüksek puanı kazandırdı. Dağılım oyun için hazırlanmıştır; gerçek anket verisi değildir.'
       : 'Oyun için hazırlanmış anket puanlarıdır; gerçek anket verisi değildir.';
-  } else if (g === 'tf' || g === 'quiz' || g === 'comparison' || g === 'liar' || g === 'animation' || g === 'records' || g === 'proverb' || g === 'quote' || g === 'plate' || g === 'yks' || g === 'bigger' || ['logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe'].includes(g)) {
+  } else if (g === 'tf' || g === 'quiz' || g === 'comparison' || g === 'liar' || g === 'animation' || g === 'records' || g === 'proverb' || g === 'quote' || g === 'plate' || g === 'yks' || g === 'bizim' || g === 'bigger' || ['logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe'].includes(g)) {
     cnt = Array((q.o || []).length).fill(0);
-    revVal = (g === 'yks' || g === 'animation' || g === 'records' || ['logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe'].includes(g)) ? (q.o && q.o[q.v] != null ? q.o[q.v] : null) : q.v; // şıklı oyunlarda doğru şık indeksi (yüzde çubuğunda işaretlenir)
+    revVal = (g === 'yks' || g === 'bizim' || g === 'animation' || g === 'records' || ['logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe'].includes(g)) ? (q.o && q.o[q.v] != null ? q.o[q.v] : null) : q.v; // şıklı oyunlarda doğru şık indeksi (yüzde çubuğunda işaretlenir)
     revExtra = q.x || '';
     for (const [pid, a] of r.ans) {
       const p = r.players.get(pid);
@@ -1979,7 +1988,7 @@ function reveal(r) {
       const ok = a.v === q.v;
       const half = !ok && g === 'celebmerge' && Array.isArray(q.partial) && q.partial[a.v];
       const ratio = Math.max(0, (r.deadline - a.t) / ((r.activeSec || 20) * 1000));
-      const pts = ok ? 200 + Math.round(250 * ratio) + speedBonus(r, a, 100) : half ? 80 + speedBonus(r, a, 40) : 0;
+      const pts = g === 'bizim' && pid === q.by ? 0 : ok ? 200 + Math.round(250 * ratio) + speedBonus(r, a, 100) : half ? 80 + speedBonus(r, a, 40) : 0;
       givePoints(r, p, pts);
       rows.push({ n: p.name, av: p.av, c: r.mode === 'team' && p.team != null ? r.teams[p.team].color : null, v: a.txt != null ? a.txt : a.v, pts });
     }
@@ -2071,6 +2080,7 @@ function reveal(r) {
   if (q.am === 'open' && !['song', 'songburst', 'film'].includes(g)) { cnt = null; revVal = answerMode.displayAnswer(g, q); } // şıksız tur: yüzde çubuğu yok, doğru cevap yazıyla gösterilir
   rows.sort((a, b) => b.pts - a.pts);
   awards.track(r, rows, g);
+  extras.log(r, rows);
   const hot = applyStreaks(r, g, q);
   r.rev = { hot, v: revVal, cnt, x: revExtra, rows, surveyRanks: ['survey','nadir'].includes(g) ? Object.entries(q.scores || {}).map(([text,points])=>({text,points})).sort((a,b)=>g === 'nadir' ? a.points-b.points : b.points-a.points) : null };
   r.phase = 'reveal';
@@ -2101,7 +2111,7 @@ function reveal(r) {
   }
 
   push(r);
-  r.timer = setTimeout(nextAction, g === 'bagdastirici' ? 15000 : g === 'bigger' || g === 'rota' ? 10000 : 6500);
+  r.timer = setTimeout(nextAction, g === 'bagdastirici' ? 15000 : g === 'bigger' || g === 'rota' || party.has(g) ? 10000 : 6500);
 }
 
 // ---- Açık Artırma: ürün başına teklif → sonuç → değerleme → kararı site verir ----
@@ -2175,6 +2185,7 @@ function finishAuction(r) {
   }
   r.phase = 'end'; r.awards = awards.assign(r); r.round = 1;
   for (const p of r.players.values()) p.night += p.score;
+  extras.record(r);
   push(r);
 }
 
@@ -2192,6 +2203,7 @@ function finish(r) {
     const gamePts = r.mode === 'team' && p.team != null && r.teams[p.team] ? r.teams[p.team].score : p.score;
     p.night += gamePts;
   }
+  extras.record(r);
   push(r);
 }
 
@@ -2327,6 +2339,8 @@ function buildView(r, p) {
     left: r.phase === 'question' ? (r.paused ? r.paused.left : Math.max(0, r.deadline - Date.now())) : 0,
     paused: Boolean(r.paused),
     awards: r.awards || {},
+    custom: r.phase === 'lobby' ? extras.customView(r, p) : null,
+    night: r.phase === 'lobby' || r.phase === 'end' ? extras.summary(r) : null,
     mine: r.phase === 'question' && r.ans && r.ans.has(akey(r, p)),
     attempt: r.phase === 'question' && r.wrong && r.wrong.get(akey(r, p))
       ? { n: r.wrong.get(akey(r, p)).n, last: r.wrong.get(akey(r, p)).last, retryIn: Math.max(0, r.wrong.get(akey(r, p)).until - Date.now()) }
@@ -2470,6 +2484,9 @@ function buildView(r, p) {
       base.q = { t: r.q.t, c: r.q.c, o: r.q.o, image: r.q.image || '', images: r.q.images || null, x: r.phase === 'reveal' ? (r.q.x || '') : '' };
       if (r.game === 'celebmerge') base.q.mid = r.q.mid;
       if (r.game === 'celebmerge' && r.phase === 'reveal') base.q.names = r.q.names || null;
+    } else if (party.has(r.game) && r.q && r.party) {
+      base.party = party.view(r, p);
+      base.q = { t: r.q.t, c: r.q.c };
     } else if (r.game === 'rota' && r.q && r.route) {
       base.route = routeGame.view(r.route, p.id, r.phase === 'reveal');
       base.q = { t: r.q.t, c: r.q.c };
@@ -2590,6 +2607,7 @@ function sendFile(req, res, file, type) {
 const srv = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
   if (urlPath === '/ziyaretciler') return visitors.page(req, res);
+  if (party.serve(req, res, urlPath) || extras.serve(req, res, urlPath)) return;
   if (routeGame.serve(req, res, urlPath)) return;
   if (urlPath === '/quoridor.html') visitors.view(req, 'Quoridor sayfası');
   if (urlPath === '/healthz') {
@@ -2644,12 +2662,12 @@ const srv = http.createServer((req, res) => {
       filmCount: filmGame.catalog.length,
       visualCounts: { logos: visualGames.LOGOS.length, turkishCelebrities: visualGames.PEOPLE_TR.length, foreignCelebrities: visualGames.PEOPLE_WORLD.length, celebrityMergePool: visualGames.PEOPLE_TR.length + visualGames.PEOPLE_WORLD.length, footballers: visualGames.FOOTBALLERS.length, clubLogos: visualGames.CLUBS.length, flags: visualGames.FLAGS.length, universe: visualGames.UNIVERSE.length },
       tmdb: filmGame.engine.configured(),
-      qCats: Object.fromEntries([...Object.keys(QCAT_BANK), 'rota'].map(g => [g, [...new Set(gameCats(g))]])),
+      qCats: Object.fromEntries([...Object.keys(QCAT_BANK), 'rota', 'haritabul'].map(g => [g, [...new Set(gameCats(g))]])),
       pixelCats: [...new Set(pixelPool.map(x => x.c))],
       pixelCount: pixelPool.length,
     }));
   }
-  const staticFiles = { '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript', '/admin.js': 'text/javascript' };
+  const staticFiles = { '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript', '/admin.js': 'text/javascript', '/party.js': 'text/javascript' };
   const reqPath = req.url.split('?')[0];
   if (staticFiles[reqPath]) {
     return sendFile(req, res, path.join(__dirname, reqPath.slice(1)), staticFiles[reqPath] + '; charset=utf-8');
@@ -2659,6 +2677,7 @@ const srv = http.createServer((req, res) => {
 });
 
 tabu.init({ push, finish, shuffle });
+party.init({ push, reveal, speedBonus, givePoints });
 const io = new Server(srv, { pingInterval: 10000, pingTimeout: 8000, maxHttpBufferSize: 2e4, transports: ['websocket', 'polling'], perMessageDeflate: false });
 
 function setupSocket(s) {
@@ -3232,6 +3251,14 @@ function setupSocket(s) {
     if (error) return s.emit('toast', error);
     routeNext(r);
   });
+  party.socket(s, me);
+  s.on('custom:add', v => {
+    const [r, p] = me(s); if (!r || r.phase !== 'lobby') return;
+    const error = extras.add(r, p, v);
+    if (error) return s.emit('toast', error);
+    s.emit('custom:ok'); push(r);
+  });
+  s.on('custom:del', id => { const [r, p] = me(s); if (!r || r.phase !== 'lobby') return; extras.remove(r, p, id); push(r); });
   s.on('rota:hint', () => {
     const [r, p] = me(s); if (!r || r.phase !== 'question' || r.game !== 'rota' || !r.route || routeGame.done(r.route, p.id)) return;
     r.route.hints.add(p.id); push(r);
@@ -3364,7 +3391,7 @@ function setupSocket(s) {
   s.on('answer', v => {
     const [r, p] = me(s);
     if (!r || r.phase !== 'question') return;
-    if (['codenames', 'werewolf', 'imposter', 'rota', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4'].includes(r.game)) return;
+    if (['codenames', 'werewolf', 'imposter', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4'].includes(r.game)) return;
 
     if (r.game === 'duel321') {
       const guess = clean(v, 60);
@@ -3389,7 +3416,7 @@ function setupSocket(s) {
     } else if (r.game === 'film') {
       const n = Number(v); if (!Number.isInteger(n) || n < 0 || n >= (r.q.o || []).length) return;
       r.ans.set(k, { v: r.q.o[n], ok: n === r.q.correctIndex, t: Date.now(), fi: r.q.sceneIndex || 0, bad: 0 });
-    } else if (r.game === 'shadetile' || r.game === 'locationmemory' || r.game === 'lasermirrors' || r.game === 'proverb' || r.game === 'quote' || r.game === 'plate' || r.game === 'tf' || r.game === 'quiz' || r.game === 'comparison' || r.game === 'liar' || r.game === 'wyr' || r.game === 'ml' || r.game === 'survey' || r.game === 'nadir' || r.game === 'animation' || r.game === 'records' || r.game === 'yks' || ['logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe'].includes(r.game)) {
+    } else if (r.game === 'shadetile' || r.game === 'locationmemory' || r.game === 'lasermirrors' || r.game === 'bizim' || r.game === 'proverb' || r.game === 'quote' || r.game === 'plate' || r.game === 'tf' || r.game === 'quiz' || r.game === 'comparison' || r.game === 'liar' || r.game === 'wyr' || r.game === 'ml' || r.game === 'survey' || r.game === 'nadir' || r.game === 'animation' || r.game === 'records' || r.game === 'yks' || ['logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe'].includes(r.game)) {
       const optLen = r.game === 'shadetile' ? 36 : ((r.q && Array.isArray(r.q.o)) ? r.q.o.length : 0);
       if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v >= optLen) return;
       r.ans.set(k, { v, t: Date.now() });
@@ -3479,6 +3506,7 @@ function setupSocket(s) {
     if (!r || r.owner !== p.id) return;
     for (const x of r.players.values()) {
       x.night = 0;
+      r.nightLog = null;
       x.score = 0;
     }
     push(r);
@@ -3526,7 +3554,7 @@ function setupSocket(s) {
 }
 // Bozuk/kötü niyetli tek bir mesaj sunucuyu (ve tüm odaları) düşürmesin.
 // ---- Yalnızca site sahibi (ADMIN_SIFRE): süreyi durdur / devam ettir / ileri al ----
-const PAUSE_OK = new Set(['disconnect', 'leave', 'create', 'join', 'join:cancel', 'rejoin', 'react', 'kick', 'stop', 'reset', 'boss:login', 'boss:pause', 'boss:skip']);
+const PAUSE_OK = new Set(['disconnect', 'leave', 'create', 'join', 'join:cancel', 'rejoin', 'react', 'kick', 'stop', 'reset', 'boss:login', 'boss:pause', 'boss:skip', 'boss:rooms']);
 const roomTimers = r => [r.timer, r.sceneTimer, r.memoryTimer, r.careerTimer, r.kelimeHintTimer, r.bs && r.bs.shotTimer, r.tabu && r.tabu.grace].filter(t => t && t.pause);
 function pauseRoom(r) {
   if (r.paused || (r.phase !== 'question' && r.phase !== 'reveal')) return;
@@ -3550,6 +3578,7 @@ function resumeRoom(r) {
   if (r.ans) for (const a of r.ans.values()) shift(a, 't');
   if (r.wrong) for (const w of r.wrong.values()) shift(w, 'until');
   for (const g of [r.wordle, r.kelimelik, r.route]) if (g && g.solved) for (const v of g.solved.values()) shift(v, 'time');
+  if (r.party && r.party.pins) for (const pin of r.party.pins.values()) shift(pin, 't');
   roomTimers(r).forEach(t => t.resume());
   push(r);
 }
@@ -3564,6 +3593,14 @@ function setupBoss(s) {
     s.emit('boss:ok', s.data.boss);
   });
   const room = () => (s.data.boss ? rooms.get(s.data.code) : null);
+  s.on('boss:rooms', () => {
+    if (!s.data.boss) return;
+    s.emit('boss:rooms', [...rooms.entries()].map(([code, r]) => ({
+      code, phase: r.phase, paused: Boolean(r.paused), round: r.round || 0, host: r.host,
+      game: r.phase === 'lobby' ? (r.lobbyConfig && r.lobbyConfig.game) || '' : getActiveGameId(r) || r.game || '',
+      players: [...r.players.values()].map(p => ({ name: p.name, av: p.av, on: Boolean(p.on), bot: Boolean(p.bot), host: p.id === r.host, score: p.score || 0 }))
+    })));
+  });
   s.on('boss:pause', on => { const r = room(); if (r) (on ? pauseRoom : resumeRoom)(r); });
   s.on('boss:skip', () => {
     const r = room();

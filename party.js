@@ -1,0 +1,229 @@
+/* Oynaq · İsim Şehir, Haritada Bul, İki Doğru Bir Yalan, kendi soruların, skor tablosu, gece özeti */
+(function () {
+  'use strict';
+  document.head.insertAdjacentHTML('beforeend', `<style>
+.pg-letter{font-size:64px;font-weight:900;text-align:center;line-height:1.1;color:#fbbf24}
+.pg-field{display:flex;align-items:center;gap:10px;margin-top:8px}
+.pg-field label{width:70px;flex:none;font-weight:800}
+.pg-field input,.pg-stack input{flex:1;min-width:0;margin:0}
+.pg-stack input{width:100%;margin:5px 0}
+.pg-player{margin-top:10px}
+.pg-cells{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.pg-cells button{width:auto;min-height:40px;margin:0;padding:5px 11px;font-size:14px;background:#2b2354;box-shadow:none;text-align:left}
+.pg-cells button small{display:block;font-size:10.5px;opacity:.7}
+.pg-cells button.voted{outline:2px solid #ef4444}
+.pg-cells button.out{background:#7f1d1d;text-decoration:line-through}
+.pg-table{overflow-x:auto}.pg-table table{width:100%;border-collapse:collapse;font-size:13.5px}
+.pg-table td,.pg-table th{padding:6px 5px;border-bottom:1px solid #a78bfa33;text-align:left}
+.pg-table small{display:block;color:#fbbf24;font-weight:800}
+.pg-map{position:relative;border-radius:18px;overflow:hidden;border:1px solid #a78bfa55;background:#0f2338}
+.pg-map svg{display:block;width:100%;height:min(52vh,460px);touch-action:none;cursor:crosshair}
+.pg-map path{fill:#3b3466;stroke:#a99cf0;stroke-width:.8;vector-effect:non-scaling-stroke}
+.pg-map path.target{fill:#22c55e}
+.pg-map circle{fill:#f43f5e;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.pg-map text{fill:#fff;font-weight:800;paint-order:stroke;stroke:#000;stroke-width:.18em}
+.pg-zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.pg-zoom button{width:40px;height:40px;min-height:0;margin:0;padding:0;font-size:22px;border-radius:11px;background:#2b2354dd;box-shadow:none}
+.pg-stmt{text-align:left}
+.pg-stmt.lie{background:#b91c1c}.pg-stmt.true{background:#15803d}.pg-stmt.picked{outline:3px solid #fbbf24}
+</style>`);
+  const rows = s => `<div class="card">${((s.rev && s.rev.rows) || []).map(x => `<div class="pl"><b>${esc(x.n)}</b><span>${esc(x.v)}</span><b>+${x.pts}</b></div>`).join('')}</div>`;
+  let roundKey = '';
+
+  /* ---------- İsim Şehir ---------- */
+  let draft = [], saveTimer = 0;
+  window.pgType = (i, el) => {
+    draft[i] = el.value;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => sock.emit('is:save', draft), 250);
+  };
+  window.pgReady = () => {
+    clearTimeout(saveTimer);
+    if (S && S.party && S.party.step === 'write') sock.emit('is:save', draft);
+    sock.emit('is:ready');
+  };
+  window.pgObject = (id, i) => sock.emit('is:object', { id, i });
+  function cityGame(s, g) {
+    const head = `<div class="pg-letter">${esc(g.letter)}</div>`;
+    if (g.step === 'write') {
+      return `<div class="card pop">${head}<p class="mu" style="text-align:center">Her kutuya bu harfle başlayan bir kelime yaz.</p>
+        ${g.cats.map((c, i) => `<div class="pg-field"><label for="is${s.round}_${i}">${c}</label><input id="is${s.round}_${i}" autocomplete="off" autocapitalize="words" maxlength="24" value="${esc(draft[i] || g.mine[i] || '')}" ${g.ready ? 'disabled' : ''} oninput="pgType(${i},this)"></div>`).join('')}
+        <button type="button" class="o" onclick="pgReady()" ${g.ready ? 'disabled' : ''}>${g.ready ? 'Diğerleri bekleniyor…' : 'BİTİRDİM'}</button><p class="mu">${g.readyCount}/${s.players.length} kişi bitirdi</p></div>`;
+    }
+    if (g.step === 'review') {
+      return `<div class="card pop">${head}<h3>Geçersiz bulduğun cevaba dokun</h3><p class="mu">Çoğunluk itiraz ederse cevap silinir.</p>
+        ${g.review.map(p => `<div class="pg-player"><b>${esc(p.av)} ${esc(p.n)}${p.me ? ' (sen)' : ''}</b><div class="pg-cells">${p.cells.map((c, i) => `<button type="button" class="${c.out || c.bad ? 'out' : ''} ${c.mine ? 'voted' : ''}" ${p.me || c.bad ? 'disabled' : ''} onclick="pgObject('${esc(p.id)}',${i})"><small>${g.cats[i]}${c.votes ? ' · ' + c.votes + ' itiraz' : ''}</small>${esc(c.w || '—')}</button>`).join('')}</div></div>`).join('')}
+        <button type="button" class="g" onclick="pgReady()" ${g.ready ? 'disabled' : ''}>${g.ready ? 'Diğerleri bekleniyor…' : 'ONAYLIYORUM'}</button></div>`;
+    }
+    return `<div class="card pop">${head}<div class="pg-table"><table><tr><th>Oyuncu</th>${g.cats.map(c => `<th>${c}</th>`).join('')}</tr>${(g.table || []).map(p => `<tr><td><b>${esc(p.n)}</b></td>${p.cells.map(c => `<td>${esc(c.w || '—')}<small>${c.pts}</small></td>`).join('')}</tr>`).join('')}</table></div></div>${rows(s)}`;
+  }
+
+  /* ---------- Haritada Bul ---------- */
+  const maps = {}, loading = {};
+  let view = null, pending = null, drag = null;
+  const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  function load(key) {
+    if (maps[key] || loading[key]) return;
+    loading[key] = Promise.all([get(`/route-map/${key}.json`), key === 'world' ? get('/route-map/extra.json') : {}])
+      .then(([a, b]) => { maps[key] = { ...a, ...b }; draw(); })
+      .catch(() => setTimeout(() => { delete loading[key]; draw(); }, 2500));
+  }
+  const HOME = { world: { x: -700, y: -500, w: 1600, h: 800 } };
+  function home(key, m) {
+    if (HOME[key]) return { ...HOME[key] };
+    const b = Object.values(m).map(x => x.b);
+    const x = Math.min(...b.map(v => v[0])) - 15, y = Math.min(...b.map(v => v[1])) - 15;
+    return { x, y, w: Math.max(...b.map(v => v[2])) + 15 - x, h: Math.max(...b.map(v => v[3])) + 15 - y };
+  }
+  const svgEl = () => document.getElementById('pgSvg');
+  function apply() {
+    const el = svgEl();
+    if (!el || !view) return;
+    el.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
+    el.querySelectorAll('circle').forEach(c => c.setAttribute('r', view.w / 90));
+    el.querySelectorAll('text').forEach(t => t.setAttribute('font-size', view.w / 32));
+  }
+  function point(e) {
+    const el = svgEl(), p = el.createSVGPoint();
+    p.x = e.clientX; p.y = e.clientY;
+    const q = p.matrixTransform(el.getScreenCTM().inverse());
+    return [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10];
+  }
+  window.pgDown = e => {
+    drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false, scale: svgEl().getScreenCTM().a };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {}
+  };
+  window.pgMove = e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 9) drag.moved = true;
+    if (drag.moved) { view.x = drag.vx - dx / drag.scale; view.y = drag.vy - dy / drag.scale; apply(); }
+  };
+  window.pgUp = e => {
+    const tap = drag && !drag.moved;
+    drag = null;
+    if (tap && S && S.phase === 'question' && S.party && !S.party.pin) { pending = point(e); draw(); }
+  };
+  window.pgZoom = f => {
+    const c = pending || [view.x + view.w / 2, view.y + view.h / 2];
+    view = { w: view.w / f, h: view.h / f, x: c[0] - view.w / f / 2, y: c[1] - view.h / f / 2 };
+    apply();
+  };
+  window.pgConfirm = () => { if (pending) sock.emit('hb:pin', pending); };
+  function mapGame(s, g) {
+    load(g.map);
+    const m = maps[g.map], rev = s.phase === 'reveal';
+    if (!m) return '<div class="card msg">⏳ Harita yükleniyor…</div>';
+    if (!view) view = home(g.map, m);
+    const pins = rev ? g.pins || [] : (g.pin ? [{ at: g.pin }] : pending ? [{ at: pending }] : []);
+    const paths = Object.entries(m).map(([id, x]) => `<path fill-rule="evenodd" class="${g.target === id ? 'target' : ''}" d="${x.d}"/>`).join('');
+    const marks = pins.map(p => `<circle cx="${p.at[0]}" cy="${p.at[1]}" r="${view.w / 90}"/>${p.n ? `<text x="${p.at[0]}" y="${p.at[1] - view.w / 70}" text-anchor="middle" font-size="${view.w / 32}">${esc(p.n)}</text>` : ''}`).join('');
+    return `<div class="card pop"><h2 style="text-align:center">📍 ${esc(g.name)} nerede?</h2>
+      <div class="pg-map"><svg id="pgSvg" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" onpointerdown="pgDown(event)" onpointermove="pgMove(event)" onpointerup="pgUp(event)" onpointercancel="pgUp(event)">${paths}${marks}</svg>
+      <div class="pg-zoom"><button type="button" aria-label="Yakınlaştır" onclick="pgZoom(1.6)">+</button><button type="button" aria-label="Uzaklaştır" onclick="pgZoom(1/1.6)">−</button></div></div>
+      ${rev ? '' : g.pin ? '<div class="card msg">📌 Kaydedildi. Diğerleri bekleniyor.</div>' : `<button type="button" class="o" onclick="pgConfirm()" ${pending ? '' : 'disabled'}>${pending ? 'BURASI! ✔' : 'Haritada yerine dokun'}</button>`}
+      <p class="mu">Sürükleyerek gez, +/− ile yakınlaştır. · ${g.count}/${s.players.length} işaretledi · Harita: ${g.map === 'tr' ? '© OpenStreetMap katkıcıları (ODbL)' : 'Natural Earth'}</p></div>${rev ? rows(s) : ''}`;
+  }
+
+  /* ---------- İki Doğru Bir Yalan ---------- */
+  let texts = ['', '', ''];
+  window.pgText = (i, el) => { texts[i] = el.value; };
+  window.pgWrite = () => sock.emit('id:write', texts);
+  window.pgVote = i => sock.emit('id:vote', i);
+  function lieGame(s, g) {
+    if (g.step === 'write') {
+      const value = i => esc(texts[i] || (g.mine && g.mine[i]) || '');
+      return `<div class="card pop pg-stack"><h2>Kendin hakkında yaz</h2><p class="mu">İki gerçek ve bir yalan. Cümlelerin sırası karıştırılacak.</p>
+        ${['✅ Doğru 1', '✅ Doğru 2', '🤥 Yalan'].map((label, i) => `<label for="id${s.round}_${i}">${label}</label><input id="id${s.round}_${i}" autocomplete="off" maxlength="90" value="${value(i)}" oninput="pgText(${i},this)">`).join('')}
+        <button type="button" class="o" onclick="pgWrite()">${g.sent ? 'Güncelle' : 'GÖNDER'}</button><p class="mu">${g.sent ? '✅ Gönderildi. ' : ''}${g.sentCount}/${s.players.length} kişi yazdı</p></div>`;
+    }
+    if (g.step === 'reveal') return rows(s) + (s.rev && s.rev.x ? `<p class="mu">${esc(s.rev.x)}</p>` : '');
+    const w = g.writer || {}, result = g.step === 'result';
+    return `<div class="card pop"><p class="mu">${g.index}/${g.total}</p><h2>${esc(w.av)} ${esc(w.n)}${w.me ? ' (sen)' : ''}: hangisi yalan?</h2>
+      ${(g.cards || []).map((c, i) => `<button type="button" class="pg-stmt ${result ? (c.lie ? 'lie' : 'true') : ''} ${g.vote === i ? 'picked' : ''}" ${result || w.me || g.vote !== null ? 'disabled' : ''} onclick="pgVote(${i})">${result ? (c.lie ? '🤥 ' : '✅ ') : ''}${esc(c.t)}${result && c.voters.length ? ` <small>· ${c.voters.map(esc).join(', ')}</small>` : ''}</button>`).join('')}
+      <p class="mu">${result ? 'Sıradakine geçiliyor…' : w.me ? 'Arkadaşların tahmin ediyor. Belli etme!' : g.vote !== null ? 'Cevabın alındı.' : 'Yalan olduğunu düşündüğüne dokun.'} · ${g.voteCount} oy</p></div>`;
+  }
+
+  window.PARTY_GAMES = ['isimsehir', 'haritabul', 'ikidogru'];
+  window.playParty = s => {
+    const g = s.party, title = { isimsehir: 'İsim Şehir', haritabul: 'Haritada Bul', ikidogru: 'İki Doğru Bir Yalan' }[s.game];
+    const head = specialHeader(s, title);
+    if (!g) return `${head}<div class="card msg">⏳ Hazırlanıyor…</div>`;
+    const key = `${s.code}:${s.round}:${s.game}:${g.name || g.letter || ''}`;
+    if (key !== roundKey) { roundKey = key; draft = []; texts = ['', '', '']; view = null; pending = null; drag = null; }
+    return head + (g.game === 'isimsehir' ? cityGame(s, g) : g.game === 'haritabul' ? mapGame(s, g) : lieGame(s, g));
+  };
+
+  /* ---------- Odaya özel sorular ---------- */
+  let form = ['', '', '', '', ''], open = false;
+  window.pgForm = (i, el) => { form[i] = el.value; };
+  window.pgToggle = () => { open = !open; draw(); };
+  // Bu dosya ana koddan önce yüklenir; "sock" ilk kullanımda hazırdır.
+  let listening = false;
+  window.pgAdd = () => {
+    if (!listening) { listening = true; sock.on('custom:ok', () => { form = ['', '', '', '', '']; document.querySelectorAll('[data-own]').forEach(el => { el.value = ''; }); }); }
+    sock.emit('custom:add', { t: form[0], o: form.slice(1) });
+  };
+  window.pgDel = id => sock.emit('custom:del', id);
+  window.customHTML = s => {
+    const list = s.custom || [];
+    const labels = ['Sorun (örn. “Ahmet en çok neye geç kalır?”)', '✅ Doğru cevap', '❌ Yanlış cevap 1', '❌ Yanlış cevap 2 (istersen)', '❌ Yanlış cevap 3 (istersen)'];
+    return `<div class="card pg-stack"><h2>✍️ Kendi sorunu ekle</h2><p class="mu">Bu sorular “Bizim Sorular” oyununda sorulur. Odada ${list.length} soru var.</p>
+      <button type="button" class="x" onclick="pgToggle()">${open ? 'Kapat' : 'Soru ekle'}</button>
+      ${open ? labels.map((l, i) => `<input data-own id="own${i}" placeholder="${l}" autocomplete="off" maxlength="${i ? 60 : 140}" value="${esc(form[i])}" oninput="pgForm(${i},this)">`).join('') + '<button type="button" class="o" onclick="pgAdd()">Soruyu kaydet</button>' : ''}
+      ${list.map(q => `<div class="pl"><b>${q.t ? esc(q.t) : esc(q.byName) + ' bir soru ekledi'}</b>${q.can ? `<button type="button" class="x kick" aria-label="Soruyu sil" onclick="pgDel('${esc(q.id)}')">✕</button>` : ''}</div>`).join('')}</div>`;
+  };
+
+  /* ---------- Haftalık skor tablosu ---------- */
+  let board = null, asked = 0;
+  window.weeklyHTML = () => {
+    if (Date.now() - asked > 30000) {
+      asked = Date.now();
+      get('/skor.json').then(d => { board = d; draw(); }).catch(() => {});
+    }
+    const top = (board && board.top) || [];
+    return `<div class="card"><h2>🏆 Haftanın skor tablosu</h2>${top.length ? top.map((p, i) => `<div class="pl"><span>${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="av">${esc(p.av)}</span><b>${esc(p.name)}</b><span>${p.games} oyun · ${p.wins} galibiyet</span><b style="flex:none">${p.pts}</b></div>`).join('') : '<p class="mu">Bu hafta henüz skor yok. En az 2 kişilik bir oyun bitirince burada görünür.</p>'}</div>`;
+  };
+
+  /* ---------- Gece özeti ---------- */
+  function picture(list) {
+    const c = document.createElement('canvas'), W = 1080, H = 1350;
+    c.width = W; c.height = H;
+    const g = c.getContext('2d'), bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#2a1a5e'); bg.addColorStop(1, '#0f0b20');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const text = (t, x, y, size, color, align) => { g.font = `800 ${size}px system-ui, sans-serif`; g.fillStyle = color || '#fff'; g.textAlign = align || 'left'; g.fillText(t, x, y); };
+    text('Oynaq · Gece Özeti', W / 2, 110, 64, '#fbbf24', 'center');
+    text(new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 165, 32, '#b9b3d6', 'center');
+    list.slice(0, 8).forEach((p, i) => {
+      const y = 245 + i * 98;
+      g.fillStyle = i ? '#ffffff12' : '#fbbf2433';
+      g.fillRect(60, y - 55, W - 120, 82);
+      text(`${['🥇', '🥈', '🥉'][i] || i + 1 + '.'}  ${p.av} ${p.name}`, 85, y, 40);
+      text(`${p.right} doğru · ${p.wrong} yanlış`, 760, y, 28, '#b9b3d6', 'right');
+      text(String(p.pts), W - 85, y, 42, '#fbbf24', 'right');
+    });
+    // Eşitlikte tüm isimler yazılır; herkes eşitse o satır hiç gösterilmez.
+    const top = (key, pickBest, ok) => {
+      const pool = list.filter(ok);
+      if (!pool.length) return null;
+      const value = pickBest(...pool.map(p => p[key])), who = pool.filter(p => p[key] === value);
+      return who.length === list.length && list.length > 1 ? null : { name: who.map(p => p.name).join(', '), value };
+    };
+    const fast = top('fast', Math.min, p => p.fast !== null), right = top('right', Math.max, p => p.right > 0), wrong = top('wrong', Math.max, p => p.wrong > 0);
+    [fast && `⚡ En hızlı: ${fast.name} (${fast.value.toLocaleString('tr-TR')} sn)`, right && `🧠 En çok bilen: ${right.name} (${right.value})`, wrong && `🙈 En çok yanılan: ${wrong.name} (${wrong.value})`]
+      .filter(Boolean).forEach((line, i) => text(line, W / 2, 1100 + i * 70, 38, '#fff', 'center'));
+    return c;
+  }
+  window.pgShare = () => {
+    if (!S || !S.night || !S.night.length) return;
+    picture(S.night).toBlob(blob => {
+      const file = new File([blob], 'oynaq-gece-ozeti.png', { type: 'image/png' });
+      const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') save(); });
+      else save();
+    });
+  };
+  window.nightHTML = s => (s.night && s.night.length
+    ? `<div class="card"><h2>📸 Gece özeti</h2><p class="mu">En hızlı, en çok bilen ve en çok yanılan tek görselde.</p><button type="button" class="g" onclick="pgShare()">Görseli paylaş / kaydet</button></div>` : '');
+})();
