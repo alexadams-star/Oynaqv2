@@ -305,28 +305,54 @@ async function resolveFilm(item, n = 5, usedSceneUrls = new Set()) {
   return picked;
 }
 
+/* ---------- Marka logosu: açılmayan adres oyuna hiç gönderilmez ---------- */
+const LOGO_DOMAINS = { disneyplus: 'disneyplus.com', primevideo: 'primevideo.com', mercedes: 'mercedes-benz.com', cocacola: 'coca-cola.com', playstation: 'playstation.com', telegram: 'telegram.org', twitch: 'twitch.tv', discord: 'discord.com', minecraft: 'minecraft.net', steam: 'steampowered.com' };
+async function imageOk(url) {
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(5000), headers: { 'User-Agent': 'PartiOdasi/1.0' } });
+    return r.ok && /^image\//i.test(r.headers.get('content-type') || '');
+  } catch (e) { return false; }
+}
+async function resolveLogo(item) {
+  const id = item.id.slice(5);
+  // Snapchat sarısı açık zeminde görünmüyor.
+  const first = id === 'snapchat' ? item.image + '/000000' : item.image;
+  const backup = `https://www.google.com/s2/favicons?domain=${LOGO_DOMAINS[id] || id + '.com'}&sz=256`;
+  for (const url of [first, backup]) if (url && await imageOk(url)) return url;
+  return null;
+}
+
+/* ---------- Kulüp arması: yalnızca kulübün kendi Wikipedia bilgi kutusundaki dosya ---------- */
+const WIKI = 'https://en.wikipedia.org/w/api.php?';
+async function resolveCrest(item) {
+  const headers = { 'User-Agent': 'PartiOdasi/1.0' };
+  for (const page of [`${item.page} (football)`, item.page]) {
+    try {
+      const parsed = await getJson(WIKI + new URLSearchParams({ action: 'parse', format: 'json', page, prop: 'wikitext', section: '0', redirects: '1' }), headers);
+      const text = String(parsed.parse?.wikitext?.['*'] || '').replace(/<!--[\s\S]*?-->/g, '');
+      if (!/\{\{\s*Infobox football club/i.test(text)) continue;
+      const field = text.match(/\|[ \t]*image[ \t]*=[ \t]*(?:\[\[)?(?:(?:File|Image):)?([^|\]\n{}<]+\.(?:svg|png|jpe?g|gif|webp))/i);
+      if (!field) continue;
+      const info = await getJson(WIKI + new URLSearchParams({ action: 'query', format: 'json', titles: 'File:' + field[1].trim(), prop: 'imageinfo', iiprop: 'url', iiurlwidth: '500' }), headers);
+      const file = Object.values(info.query?.pages || {})[0]?.imageinfo?.[0];
+      const url = file?.thumburl || file?.url;
+      if (url) return url;
+    } catch (e) { stats.lastFilmError = String(e && e.message || 'Kulüp arması bulunamadı').slice(0, 100); }
+  }
+  return null; // Emin değilsek arma göstermeyiz; sunucu başka kulüp seçer.
+}
+
 async function resolveVisual(item) {
   const key = 'v:' + item.id;
   const hit = getC(key);
   if (hit !== undefined) return hit;
-  let url = item.image || null;
-  // Club quizzes should show an actual crest, not a generic team photograph.
-  if (!url && item.id && item.id.startsWith('club-')) {
-    for (const term of [`${item.answer} football club crest`, `${item.answer} football club logo`]) {
-      try {
-        const api = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ action:'query', format:'json', origin:'*', generator:'search', gsrnamespace:'6', gsrsearch:term, gsrlimit:'30', prop:'imageinfo', iiprop:'url', iiurlwidth:'800' });
-        const data = await getJson(api, { 'User-Agent': 'PartiOdasi/1.0' });
-        const pages = Object.values(data.query?.pages || []).map(page => {
-          const title = String(page.title || '').replace(/^File:/i, '');
-          const lower = title.toLocaleLowerCase('en');
-          const score = titleScore(title, item.answer) + (/crest|logo|badge|emblem|coat of arms/i.test(lower) ? 5 : 0)
-            - (/stadium|player|match|team photo|kit|shirt|flag/i.test(lower) ? 6 : 0);
-          return { score, url: page.imageinfo?.[0]?.thumburl || page.imageinfo?.[0]?.url };
-        }).filter(x => x.url && /^https:\/\//i.test(x.url) && x.score >= 3).sort((a,b)=>b.score-a.score);
-        if (pages[0]) { url = pages[0].url; break; }
-      } catch (e) { stats.lastFilmError = String(e && e.message || 'Kulüp arması bulunamadı').slice(0, 100); }
-    }
+  const kind = String(item.id || '').split('-')[0];
+  if (kind === 'logo' || kind === 'club') {
+    const found = await (kind === 'logo' ? resolveLogo(item) : resolveCrest(item));
+    setC(key, found, found ? 24 * 3600e3 : 60e3);
+    return found;
   }
+  let url = item.image || null;
   if (!url && item.page) {
     try {
       const j = await getJson('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(item.page.replace(/ /g, '_')), { 'User-Agent': 'PartiOdasi/1.0' });
