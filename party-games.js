@@ -1,13 +1,13 @@
 'use strict';
-// İsim Şehir · Haritada Bul · İki Doğru Bir Yalan
+// İsim Şehir · Haritada Bul · İki Doğru Bir Yalan · Kelime Bombası · İki Harf Bir Ünlü · Sahte Ansiklopedi
 const crypto = require('crypto');
 const zlib = require('zlib');
 const { setTimeout, clearTimeout } = require('./room-clock');
 const maps = require('./data/route-maps.json');
 const extra = require('./data/map-extra.json');
 
-const IDS = ['isimsehir', 'haritabul', 'ikidogru'];
-const SEC = { isimsehir: 75, haritabul: 30, ikidogru: 90 };
+const IDS = ['isimsehir', 'haritabul', 'ikidogru', 'bomba', 'ikiharf', 'ansiklopedi'];
+const SEC = { isimsehir: 75, haritabul: 30, ikidogru: 90, bomba: 15, ikiharf: 60, ansiklopedi: 60 };
 const MAP_CATS = { 'Türkiye İlleri': 'tr', 'Dünya Ülkeleri': 'world' };
 let ctx;
 const init = c => { ctx = c; };
@@ -114,10 +114,113 @@ function showResult(r) {
 }
 const voters = r => online(r).filter(p => p.id !== r.party.order[r.party.at]);
 
+/* ---------------- İki Harf Bir Ünlü ---------------- */
+// Ünlü listesi tutulmaz: harf kontrolü sunucuda, "bu kişi ünlü mü" kararı oyuncuların itirazında.
+const STAR_CATS = ['Ünlü 1', 'Ünlü 2', 'Ünlü 3'];
+const PAIR_LETTERS = 'ABDEHKLMNORSTUYZ';
+const fold = s => norm(s).replace(/ı/g, 'i').replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u');
+const catsOf = s => s.game === 'ikiharf' ? STAR_CATS : CATEGORIES;
+const wordOk = (s, w) => s.game === 'ikiharf' ? fold(w).length >= 3 && s.letters.every(c => fold(w).includes(c)) : startsOk(w, s.letter);
+function initials(s, w) {
+  const parts = w.split(' ').map(fold).filter(Boolean);
+  return parts.length > 1 && [parts[0][0], parts[parts.length - 1][0]].sort().join('') === [...s.letters].sort().join('');
+}
+
+/* ---------------- Kelime Bombası ---------------- */
+const SYLLABLES = ['ka', 'la', 'ma', 'ta', 'ra', 'sa', 'ar', 'an', 'al', 'at', 'en', 'er', 'el', 'et', 'in', 'il', 'ir', 'li', 'le', 'de', 'ne', 'me', 're', 'se', 'te', 'ya', 'ay', 'ak', 'ek', 'ik', 'ok', 'or', 'on', 'ol', 'ur', 'un', 'ba', 'da', 'na', 'ki', 'ko', 'ku', 'ha', 'az', 'iz', 'ri', 'si', 'ti', 'çi', 'şa'];
+const LIVES = 2;
+const alive = r => r.party.order.filter(id => r.players.has(id) && r.party.lives.get(id) > 0);
+const over = r => alive(r).length < Math.min(2, r.party.order.length);
+const newSyllable = s => { let x; do x = SYLLABLES[crypto.randomInt(SYLLABLES.length)]; while (x === s.syl); s.syl = x; };
+const fuse = () => 12 + crypto.randomInt(9);
+function nextTurn(r) {
+  const s = r.party;
+  for (let i = 1; i <= s.order.length; i++) {
+    const at = (s.at + i) % s.order.length, p = r.players.get(s.order[at]);
+    if (p && p.on !== false && s.lives.get(p.id) > 0) { s.at = at; break; }
+  }
+  s.turn++;
+}
+function loseLife(s, id) {
+  s.lives.set(id, s.lives.get(id) - 1);
+  if (!s.lives.get(id)) s.outAt.set(id, s.turn);
+}
+function explode(r) {
+  const s = r.party, id = s.order[s.at], p = r.players.get(id);
+  if (p && s.lives.get(id) > 0) { loseLife(s, id); s.news = `💥 Bomba ${p.name} elinde patladı!`; }
+  s.last = null;
+  if (over(r)) return false;
+  nextTurn(r); newSyllable(s); timer(r, fuse()); ctx.push(r);
+  return true;
+}
+// Sunucunun genel zamanlayıcısından sonra bombaya gizli, rastgele bir süre verir.
+function arm(r) { if (r.party && r.party.game === 'bomba') timer(r, fuse()); }
+function bombError(s, word, raw) {
+  if (/\s/.test(raw.trim())) return 'Tek kelime yaz.';
+  if (!word.includes(s.syl)) return `Kelimede “${s.syl.toLocaleUpperCase('tr-TR')}” geçmeli.`;
+  if (word.length < 3 || !/[aeıioöuü]/.test(word) || /(.)\1\1/.test(word)) return 'Bu bir kelime gibi görünmüyor.';
+  if (s.used.has(word)) return 'Bu kelime kullanıldı.';
+  return null;
+}
+
+/* ---------------- Sahte Ansiklopedi ---------------- */
+const RARE = `müsteşrik|Doğu toplumlarının dillerini ve kültürlerini inceleyen Batılı bilgin
+nevzuhur|Yeni ortaya çıkmış, türedi
+sitayiş|Övme, övgü
+hodbin|Yalnız kendini düşünen, bencil
+bedbin|Her şeyi kötü yanından gören, kötümser
+nikbin|Her şeyi iyi yanından gören, iyimser
+zemheri|Kışın en soğuk dönemi
+muvazaa|Başkalarını aldatmak için yapılan danışıklı işlem
+mahmuz|Binicinin çizme ökçesine takılan, atı dürtmeye yarayan metal parça
+kadit|Çok zayıflamış, bir deri bir kemik kalmış
+lenger|Kenarları geniş, yayvan, büyük bakır kap
+kirmen|Elde yün eğirmeye yarayan ağaç araç
+evlek|Tarlada tohum ekmek için sabanla ayrılan bölümlerden her biri
+müşkülpesent|Güç beğenen, titiz
+cerbeze|Kurnazca ve kandırıcı biçimde söz söyleme becerisi
+meneviş|Bir yüzeyde dalgalanır gibi görünen renk oyunu, hare
+çeç|Harmanda samanından ayrılmış tahıl yığını
+tirendaz|Ok atan kimse, okçu
+mürai|İkiyüzlü
+nekes|Cimri
+anız|Ekin biçildikten sonra tarlada kalan köklü sap
+gammaz|Birinin yaptığını başkasına yetiştiren, ispiyoncu
+dibek|İçinde bir şeyler dövülen büyük taş veya ağaç havan
+peşkir|Sofrada veya el silmede kullanılan bez, havlu
+ibrişim|Kalınca bükülmüş ipek iplik`.split('\n').map(x => x.split('|'));
+function startGuessing(r) {
+  const s = r.party, list = [{ t: s.real, real: true, by: [] }];
+  for (const [pid, text] of s.fakes) {
+    const same = list.find(o => norm(o.t) === norm(text));
+    if (same) same.by.push(pid); else list.push({ t: text, real: false, by: [pid] });
+  }
+  s.cards = shuffle(list); s.step = 'vote';
+  timer(r, 40); ctx.push(r);
+}
+
 /* ---------------- Ortak ---------------- */
 // r.q ve oyun durumunu kurar; ilk süreyi sunucunun genel zamanlayıcısı başlatır.
 function start(r, game) {
-  if (game === 'isimsehir') {
+  if (game === 'ansiklopedi') {
+    const used = r.usedKeys || new Set();
+    const fresh = RARE.filter(x => !used.has('sa:' + x[0]));
+    const list = fresh.length ? fresh : RARE;
+    const [word, real] = list[crypto.randomInt(list.length)];
+    used.add('sa:' + word);
+    r.party = { game, step: 'write', word: word.toLocaleUpperCase('tr-TR'), real, fakes: new Map(), votes: new Map(), cards: [] };
+    r.q = { t: r.party.word, c: 'Sahte Ansiklopedi' };
+  } else if (game === 'bomba') {
+    const order = shuffle([...r.players.values()].filter(p => !p.bot).map(p => p.id));
+    if (!r.mix) r.cfg.rounds = Math.min(r.cfg.rounds || 3, 3);
+    r.party = { game, order, at: 0, turn: 1, syl: '', lives: new Map(order.map(id => [id, LIVES])), words: new Map(), used: new Set(), outAt: new Map(), last: null, news: '' };
+    newSyllable(r.party);
+    r.q = { t: 'İçinde bu hece geçen bir kelime yaz', c: 'Kelime Bombası' };
+  } else if (game === 'ikiharf') {
+    const letters = shuffle([...PAIR_LETTERS]).slice(0, 2);
+    r.party = { game, step: 'write', letter: letters.join(' + '), letters: letters.map(fold), answers: new Map(), ready: new Set(), objections: new Map() };
+    r.q = { t: `Harfler: ${r.party.letter}`, c: 'İki Harf Bir Ünlü' };
+  } else if (game === 'isimsehir') {
     r.usedLetters = r.usedLetters && r.usedLetters.size < LETTERS.length ? r.usedLetters : new Set();
     const left = [...LETTERS].filter(c => !r.usedLetters.has(c));
     const letter = left[crypto.randomInt(left.length)];
@@ -137,7 +240,9 @@ function start(r, game) {
 function timeUp(r) {
   const s = r.party;
   if (!s) return false;
-  if (s.game === 'isimsehir' && s.step === 'write') { startReview(r); return true; }
+  if (s.game === 'bomba') return explode(r);
+  if (s.game === 'ansiklopedi' && s.step === 'write' && s.fakes.size) { startGuessing(r); return true; }
+  if ((s.game === 'isimsehir' || s.game === 'ikiharf') && s.step === 'write') { startReview(r); return true; }
   if (s.game === 'ikidogru') {
     if (s.step === 'write') { if (!s.texts.size) return false; startVoting(r); return true; }
     if (s.step === 'vote') { showResult(r); return true; }
@@ -148,6 +253,44 @@ function timeUp(r) {
 function score(r, rows) {
   const s = r.party;
   const row = (p, v, pts) => { ctx.givePoints(r, p, pts); rows.push({ n: p.name, av: p.av, v, pts }); };
+  if (s.game === 'ansiklopedi') {
+    for (const p of r.players.values()) {
+      const card = s.cards[s.votes.get(p.id)], right = Boolean(card && card.real);
+      let fooled = 0;
+      for (const [voter, i] of s.votes) if (voter !== p.id && s.cards[i].by.includes(p.id)) fooled++;
+      row(p, `${right ? '✅ Gerçeği buldu' : 'Bulamadı'} · ${fooled} kişiyi kandırdı`, (right ? 100 : 0) + fooled * 50);
+    }
+    return { revVal: s.word, revExtra: 'Gerçeği bulan 100, kandırdığın kişi başına 50 puan.' };
+  }
+  if (s.game === 'bomba') {
+    const left = alive(r);
+    const rank = id => left.includes(id) ? Infinity : s.outAt.get(id) || 0;
+    for (const id of [...s.order].sort((a, b) => rank(b) - rank(a))) {
+      const p = r.players.get(id);
+      if (!p) continue;
+      const n = s.words.get(id) || 0, won = left.includes(id);
+      row(p, `${won ? '🏆 Hayatta kaldı · ' : ''}${n} kelime`, n * 20 + (won ? 200 : 0));
+    }
+    return { revVal: null, revExtra: 'Her kelime 20, hayatta kalmak 200 puan.' };
+  }
+  if (s.game === 'ikiharf') {
+    const key = (pid, i) => { const w = (s.answers.get(pid) || [])[i]; return w && wordOk(s, w) && !rejected(r, pid, i) ? fold(w) : ''; };
+    const counts = new Map();
+    for (const pid of s.answers.keys()) for (const k of new Set(STAR_CATS.map((_, i) => key(pid, i)))) if (k) counts.set(k, (counts.get(k) || 0) + 1);
+    s.table = [];
+    for (const p of r.players.values()) {
+      const seen = new Set();
+      const cells = STAR_CATS.map((_, i) => {
+        const w = (s.answers.get(p.id) || [])[i] || '', k = key(p.id, i);
+        const pts = k && !seen.has(k) ? (counts.get(k) > 1 ? 50 : 100) * (initials(s, w) ? 2 : 1) : 0;
+        seen.add(k);
+        return { w, pts };
+      });
+      s.table.push({ n: p.name, av: p.av, cells });
+      row(p, `${cells.filter(c => c.pts).length} ünlü`, cells.reduce((n, c) => n + c.pts, 0));
+    }
+    return { revVal: s.letter, revExtra: 'Benzersiz ünlü 100, ortak 50 puan. Harfler ad ve soyadın baş harfleriyse 2 kat.' };
+  }
   if (s.game === 'isimsehir') {
     const valid = (pid, i) => { const w = (s.answers.get(pid) || [])[i]; return w && startsOk(w, s.letter) && !rejected(r, pid, i) ? norm(w) : ''; };
     const counts = CATEGORIES.map((_, i) => { const m = new Map(); for (const pid of s.answers.keys()) { const w = valid(pid, i); if (w) m.set(w, (m.get(w) || 0) + 1); } return m; });
@@ -180,15 +323,38 @@ function score(r, rows) {
 }
 function view(r, p) {
   const s = r.party, reveal = r.phase === 'reveal';
-  if (s.game === 'isimsehir') {
+  if (s.game === 'ansiklopedi') {
+    const name = id => (r.players.get(id) || {}).name;
     return {
-      game: s.game, step: reveal ? 'reveal' : s.step, letter: s.letter, cats: CATEGORIES,
+      game: s.game, step: reveal ? 'reveal' : s.step, word: s.word, real: reveal ? s.real : null,
+      mine: s.fakes.get(p.id) || '', sentCount: s.fakes.size,
+      vote: s.votes.has(p.id) ? s.votes.get(p.id) : null, voteCount: s.votes.size,
+      cards: s.step === 'vote' || reveal ? s.cards.map((c, i) => ({
+        t: c.t, own: c.by.includes(p.id), real: reveal ? c.real : null,
+        by: reveal ? c.by.map(name).filter(Boolean) : null,
+        voters: reveal ? [...s.votes].filter(([, v]) => v === i).map(([id]) => name(id)).filter(Boolean) : null
+      })) : null
+    };
+  }
+  if (s.game === 'bomba') {
+    const id = s.order[s.at], cur = r.players.get(id), last = s.last;
+    return {
+      game: s.game, step: reveal ? 'reveal' : 'play', syl: s.syl.toLocaleUpperCase('tr-TR'), turn: s.turn, news: s.news,
+      current: cur ? { n: cur.name, av: cur.av, me: id === p.id } : null,
+      players: s.order.map(x => r.players.get(x)).filter(Boolean).map(x => ({ n: x.name, av: x.av, lives: s.lives.get(x.id), turn: x.id === id })),
+      last: last ? { n: last.n, word: last.word, me: last.pid === p.id, votes: last.votes.size, mine: last.votes.has(p.id) } : null
+    };
+  }
+  if (s.game === 'isimsehir' || s.game === 'ikiharf') {
+    const cats = catsOf(s);
+    return {
+      game: s.game, step: reveal ? 'reveal' : s.step, letter: s.letter, cats,
       mine: s.answers.get(p.id) || [], ready: s.ready.has(p.id), readyCount: s.ready.size,
       review: s.step === 'review' && !reveal ? [...r.players.values()].map(x => ({
         id: x.id, n: x.name, av: x.av, me: x.id === p.id,
-        cells: CATEGORIES.map((_, i) => {
+        cells: cats.map((_, i) => {
           const w = (s.answers.get(x.id) || [])[i] || '', votes = s.objections.get(objectKey(x.id, i));
-          return { w, bad: !w || !startsOk(w, s.letter), votes: votes ? votes.size : 0, mine: Boolean(votes && votes.has(p.id)), out: rejected(r, x.id, i) };
+          return { w, bad: !w || !wordOk(s, w), votes: votes ? votes.size : 0, mine: Boolean(votes && votes.has(p.id)), out: rejected(r, x.id, i) };
         })
       })) : null,
       table: reveal ? s.table : null
@@ -215,25 +381,63 @@ function view(r, p) {
 }
 
 function socket(s, me) {
-  const on = (event, game, fn) => s.on(event, value => {
+  const on = (event, games, fn) => s.on(event, value => {
     const [r, p] = me(s);
-    if (!r || r.phase !== 'question' || r.game !== game || !r.party || r.party.game !== game) return;
+    if (!r || r.paused || r.phase !== 'question' || !r.party || r.party.game !== r.game || ![].concat(games).includes(r.game)) return;
     fn(r, p, r.party, value);
   });
-  on('is:save', 'isimsehir', (r, p, st, v) => {
+  on('is:save', ['isimsehir', 'ikiharf'], (r, p, st, v) => {
     if (st.step !== 'write' || !Array.isArray(v) || st.ready.has(p.id)) return;
-    st.answers.set(p.id, CATEGORIES.map((_, i) => clean(v[i], 24)));
+    st.answers.set(p.id, catsOf(st).map((_, i) => clean(v[i], 40)));
   });
-  on('is:ready', 'isimsehir', (r, p, st) => {
+  on('is:ready', ['isimsehir', 'ikiharf'], (r, p, st) => {
     st.ready.add(p.id);
     if (online(r).every(x => st.ready.has(x.id))) { if (st.step === 'write') return startReview(r); return ctx.reveal(r); }
     ctx.push(r);
   });
-  on('is:object', 'isimsehir', (r, p, st, v) => {
-    if (st.step !== 'review' || !v || !r.players.has(v.id) || v.id === p.id || !Number.isInteger(v.i) || v.i < 0 || v.i >= CATEGORIES.length) return;
+  on('is:object', ['isimsehir', 'ikiharf'], (r, p, st, v) => {
+    if (st.step !== 'review' || !v || !r.players.has(v.id) || v.id === p.id || !Number.isInteger(v.i) || v.i < 0 || v.i >= catsOf(st).length) return;
     const k = objectKey(v.id, v.i), votes = st.objections.get(k) || new Set();
     if (votes.has(p.id)) votes.delete(p.id); else votes.add(p.id);
     st.objections.set(k, votes); ctx.push(r);
+  });
+  on('sa:write', 'ansiklopedi', (r, p, st, v) => {
+    if (st.step !== 'write') return;
+    const text = clean(v, 120);
+    if (text.length < 3) return s.emit('toast', 'Bir tanım yaz.');
+    if (norm(text) === norm(st.real)) return s.emit('toast', 'Gerçek tanımı bildin! Kandırmak için başka bir şey yaz.');
+    st.fakes.set(p.id, text);
+    if (online(r).every(x => st.fakes.has(x.id))) startGuessing(r); else ctx.push(r);
+  });
+  on('sa:vote', 'ansiklopedi', (r, p, st, i) => {
+    if (st.step !== 'vote' || st.votes.has(p.id) || !Number.isInteger(i) || !st.cards[i] || st.cards[i].by.includes(p.id)) return;
+    st.votes.set(p.id, i);
+    if (online(r).every(x => st.votes.has(x.id))) ctx.reveal(r); else ctx.push(r);
+  });
+  on('bm:word', 'bomba', (r, p, st, v) => {
+    if (st.order[st.at] !== p.id || !(st.lives.get(p.id) > 0)) return;
+    const raw = clean(v, 30), word = norm(raw), error = bombError(st, word, raw);
+    if (error) return s.emit('toast', error);
+    st.used.add(word); st.words.set(p.id, (st.words.get(p.id) || 0) + 1);
+    st.last = { pid: p.id, n: p.name, word: raw.toLocaleUpperCase('tr-TR'), votes: new Set() };
+    st.news = '';
+    const left = Math.ceil((r.deadline - Date.now()) / 1000);
+    nextTurn(r); newSyllable(st); timer(r, Math.max(7, left)); ctx.push(r);
+  });
+  on('bm:veto', 'bomba', (r, p, st) => {
+    const last = st.last;
+    if (!last || last.pid === p.id || !st.order.includes(p.id)) return;
+    last.votes.add(p.id);
+    const others = online(r).filter(x => x.id !== last.pid && st.order.includes(x.id)).length;
+    if (last.votes.size > others / 2 && st.lives.get(last.pid) > 0) {
+      loseLife(st, last.pid);
+      st.words.set(last.pid, st.words.get(last.pid) - 1);
+      st.news = `🚫 “${last.word}” reddedildi, ${last.n} can kaybetti.`;
+      st.last = null;
+      if (over(r)) return ctx.reveal(r);
+      if (st.order[st.at] === last.pid && !st.lives.get(last.pid)) nextTurn(r);
+    }
+    ctx.push(r);
   });
   on('hb:pin', 'haritabul', (r, p, st, v) => {
     if (st.pins.has(p.id) || !Array.isArray(v) || v.length !== 2 || !v.every(Number.isFinite)) return;
@@ -264,4 +468,4 @@ function serve(req, res, urlPath) {
   return true;
 }
 
-module.exports = { IDS, SEC, MAP_CATS, init, has, start, timeUp, score, view, socket, serve };
+module.exports = { IDS, SEC, MAP_CATS, init, has, start, arm, timeUp, score, view, socket, serve };

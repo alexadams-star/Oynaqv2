@@ -405,11 +405,11 @@ const routeGame = require('./route-game');
 const party = require('./party-games');
 const extras = require('./extras');
 const { setTimeout, clearTimeout } = require('./room-clock');
-const MIX_ALLOWED = new Set(['isimsehir', 'haritabul', 'ikidogru', 'bizim', 'rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
+const MIX_ALLOWED = new Set(['ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'bizim', 'rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
 const MIX_FORBIDDEN = new Set(['quoridor', 'quoridor4', 'codenames', 'werewolf', 'imposter', 'tabu']);
 const ALL_GAMES = new Set([
   'quoridor', 'quoridor4',
-  'duel321', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'bizim',
+  'duel321', 'rota', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'bizim',
   'tf', 'closest', 'priceguess', 'comparison', 'guessarena', 'quiz', 'liar', 'wyr', 'ml', 'emoji',
   'codenames', 'werewolf', 'imposter', 'song', 'songburst', 'film', 'pixel', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks',
   'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'tabu', 'auction', 'celebrityage', 'careerpath', 'battleship'
@@ -1113,7 +1113,7 @@ function startGuessArenaStage(r, sec) {
   const labels = ['Top Sayısı Tahmini', 'Top Atış Yörüngesi', 'Açı Tahmini', 'Yüzdelik Kesim'];
   const kinds = ['balls', 'trajectory', 'angle', 'percent'];
   const kind = kinds[stage];
-  const target = stage === 0 ? crypto.randomInt(15, 121) : stage === 1 ? crypto.randomInt(12, 89) : stage === 2 ? crypto.randomInt(0, 181) : crypto.randomInt(5, 96);
+  const target = stage === 0 ? crypto.randomInt(15, 121) : stage === 1 ? crypto.randomInt(12, 89) : stage === 2 ? crypto.randomInt(0, 360) : crypto.randomInt(5, 96);
   r.guessArena.target = target;
   r.guessArena.kind = kind;
   r.guessArena.balls = kind === 'balls' ? makeArenaBalls(target) : [];
@@ -1539,6 +1539,7 @@ function startRound(r) {
   if(gameId==='bigger'){clearTimeout(r.timer);r.activeSec=30;r.deadline=Date.now()+30000;r.timer=setTimeout(()=>reveal(r),30400);}
   if(gameId==='mastermind'){clearTimeout(r.timer);r.activeSec=MM_SEC;r.deadline=Date.now()+MM_SEC*1000;r.timer=setTimeout(()=>reveal(r),MM_SEC*1000+400);}
   else r.timer = setTimeout(() => { if (party.has(gameId) && party.timeUp(r)) return; if (gameId === 'palavra' && r.palavra && r.palavra.phase === 'bluff') beginPalavraVote(r); else reveal(r); }, sec * 1000 + 400);
+  if (party.has(gameId)) party.arm(r);
   if ((gameId === 'timefeel' && r.timefeel) || (gameId === 'needlestop' && r.needlestop)) {
     const tsec = gameId === 'timefeel' ? Math.ceil(r.timefeel.target) + 14 : 14; // sayma/ibre için ayrı süre
     clearTimeout(r.timer);
@@ -1611,7 +1612,7 @@ async function startVisualRound(r, gameId, sec, diff) {
   let item = null, image = null;
   for (let i = 0; i < Math.min(8, pool.length) && !image; i++) {
     item = pickNonRepeating(pool, 'vg-' + gameId, r.usedKeys);
-    image = item.image || await media.resolveVisual(item);
+    image = (gameId !== 'logo' && item.image) || await media.resolveVisual(item);
     if (!alive()) return;
     if (image && ['celebrity','celebritytr','celebrityworld'].includes(gameId)) {
       const gender = personGender(item);
@@ -1907,7 +1908,7 @@ function reveal(r) {
     const kind = r.guessArena.kind;
     const unit = kind === 'balls' ? 'top' : kind === 'angle' ? '°' : '%';
     const maxDiff = kind === 'balls' ? 120 : kind === 'angle' ? 180 : 100;
-    const scored = [...r.ans.entries()].map(([key, a]) => ({ key, a, diff: Math.abs(Number(a.v) - target) }))
+    const scored = [...r.ans.entries()].map(([key, a]) => ({ key, a, diff: kind === 'angle' ? 180 - Math.abs(180 - Math.abs(Number(a.v) - target) % 360) : Math.abs(Number(a.v) - target) }))
       .sort((a, b) => a.diff - b.diff || a.a.t - b.a.t);
     const best = scored.length ? scored[0].diff : Infinity;
     rows = scored.map((x, idx) => {
@@ -2972,6 +2973,8 @@ function setupSocket(s) {
     const reqGame = ALL_GAMES.has(c.game) ? c.game : 'tf';
     const playerCount = r.players.size;
     if (reqGame === 'auction' && playerCount !== 2) return s.emit('toast', 'Açık Artırma tam 2 oyuncuyla oynanır.');
+    if (reqGame === 'ansiklopedi' && playerCount < 2) return s.emit('toast', 'Sahte Ansiklopedi en az 2 oyuncuyla oynanır.');
+    if (reqGame === 'bomba' && playerCount < 2) return s.emit('toast', 'Kelime Bombası en az 2 oyuncuyla oynanır.');
     if (reqGame === 'duel321' && playerCount !== 2) return s.emit('toast', '3 2 1 … tam 2 oyuncuyla oynanır.');
     if (reqGame === 'battleship' && playerCount !== 2) return s.emit('toast', 'Amiral Battı tam 2 oyuncuyla oynanır.');
     if (reqGame === 'codenames' && playerCount < 4) return s.emit('toast', 'Codenames için en az 4 oyuncu (2 takım) gerekli.');
@@ -3391,7 +3394,7 @@ function setupSocket(s) {
   s.on('answer', v => {
     const [r, p] = me(s);
     if (!r || r.phase !== 'question') return;
-    if (['codenames', 'werewolf', 'imposter', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4'].includes(r.game)) return;
+    if (['codenames', 'werewolf', 'imposter', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'ansiklopedi', 'bomba', 'ikiharf', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4'].includes(r.game)) return;
 
     if (r.game === 'duel321') {
       const guess = clean(v, 60);
@@ -3423,7 +3426,7 @@ function setupSocket(s) {
     } else if (r.game === 'guessarena') {
       const num = Number(v);
       const stage = r.guessArena && r.guessArena.stage;
-      const max = stage === 0 ? 150 : stage === 2 ? 180 : 100;
+      const max = stage === 0 ? 150 : stage === 2 ? 360 : 100;
       if (!Number.isFinite(num) || num < 0 || num > max) return;
       r.ans.set(k, { v: num, t: Date.now() });
     } else if (r.game === 'fillvessel') {

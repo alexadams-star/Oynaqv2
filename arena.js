@@ -3,7 +3,7 @@
    Mini oyunlar ve puanlama (server.js) AYNI kalır:
      0 · Top Sayısı Tahmini   — 7 sn, ekrandaki topları say
      1 · Top Atış Yörüngesi   — atışın düşeceği yeri 0–100 ölçeğinde işaretle
-     2 · Açı Tahmini          — çubuğu hedef açıya getir (0° solda, 180° sağda)
+     2 · Açı Tahmini          — çubuğu hedef açıya getir (0° solda, saat yönünde 360°)
      3 · Yüzdelik Kesim       — şeridi hedef yüzdeden kes
    Burada yalnızca çizim + sürükle-bırak kontrolleri vardır.
    Dış bağımlılıklar (index.html'den): S, sock, $, esc
@@ -152,32 +152,30 @@
   }
 
   /* ------------------------- 3 · Açı ------------------------- */
-  // 0° solda, 180° sağda (oyunun eski ölçüsüyle aynı); çubuk dikeyken 90°.
+  // Tam daire, saat yönünde: 0° solda, 90° üstte, 180° sağda, 270° altta.
   const CX = 150, CY = 150, R = 108;
   const polar = (deg, r) => [CX - r * Math.cos(deg * Math.PI / 180), CY - r * Math.sin(deg * Math.PI / 180)];
   function wedge(v) {
+    v = Math.min(v, 359.9);
     const [ex, ey] = polar(v, 70);
-    return `M${CX} ${CY} L${CX - 70} ${CY} A70 70 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)} Z`;
+    return `M${CX} ${CY} L${CX - 70} ${CY} A70 70 0 ${v > 180 ? 1 : 0} 1 ${ex.toFixed(1)} ${ey.toFixed(1)} Z`;
   }
   function dialBase(showTop) {
-    const [t0x, t0y] = polar(0, R + 6), [t0bx, t0by] = polar(0, R + 14);
-    const [t9x, t9y] = polar(90, R + 6), [t9bx, t9by] = polar(90, R + 14);
-    const [t18x, t18y] = polar(180, R + 6), [t18bx, t18by] = polar(180, R + 14);
+    const ticks = [0, 90, 180, 270].map(d => {
+      const [ax, ay] = polar(d, R + 6), [bx, by] = polar(d, R + 14), [tx, ty] = polar(d, R + 28);
+      return `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#cbd5ff" stroke-width="2"/>${d === 90 && showTop === false ? '' : `<text x="${tx}" y="${ty + 4}" text-anchor="middle" font-size="11" fill="#cbd5ff" font-weight="800">${d}°</text>`}`;
+    }).join('');
     return `<defs><linearGradient id="arArc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b82f6"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
-        <radialGradient id="arDialBg" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#2a3578"/><stop offset="1" stop-color="#0d1330"/></radialGradient></defs>
-      <rect width="300" height="182" rx="18" fill="url(#arDialBg)"/>
-      <path d="M${CX - R} ${CY} A${R} ${R} 0 0 1 ${CX + R} ${CY}" fill="none" stroke="url(#arArc)" stroke-width="12" stroke-linecap="round" opacity=".45"/>
-      <path d="M${CX - 62} ${CY} A62 62 0 0 1 ${CX + 62} ${CY}" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="3 6" opacity=".22"/>
-      <line x1="18" y1="${CY}" x2="282" y2="${CY}" stroke="#cbd5ff" stroke-width="2" opacity=".55"/>
-      <line x1="${t0x}" y1="${t0y}" x2="${t0bx}" y2="${t0by}" stroke="#cbd5ff" stroke-width="2"/><line x1="${t9x}" y1="${t9y}" x2="${t9bx}" y2="${t9by}" stroke="#cbd5ff" stroke-width="2"/><line x1="${t18x}" y1="${t18y}" x2="${t18bx}" y2="${t18by}" stroke="#cbd5ff" stroke-width="2"/>
-      <text x="${CX - R}" y="171" text-anchor="middle" font-size="11" fill="#cbd5ff" font-weight="800">0°</text>
-      <text x="${CX + R}" y="171" text-anchor="middle" font-size="11" fill="#cbd5ff" font-weight="800">180°</text>
-      ${showTop === false ? '' : `<text x="${CX}" y="17" text-anchor="middle" font-size="11" fill="#cbd5ff" font-weight="800">90°</text>`}`;
+        <radialGradient id="arDialBg" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#2a3578"/><stop offset="1" stop-color="#0d1330"/></radialGradient></defs>
+      <rect width="300" height="300" rx="18" fill="url(#arDialBg)"/>
+      <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="url(#arArc)" stroke-width="12" opacity=".45"/>
+      <circle cx="${CX}" cy="${CY}" r="62" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="3 6" opacity=".22"/>
+      <line x1="${CX}" y1="${CY}" x2="${CX - R}" y2="${CY}" stroke="#cbd5ff" stroke-width="2" opacity=".55"/>${ticks}`;
   }
   function angleVisual(locked) {
     const v = AR.val == null ? DEFAULT.angle : AR.val;
     const handler = locked ? '' : ' onpointerdown="arDrag(event,\'angle\')"';
-    return `<svg class="ar-scene ar-dial${locked ? ' static' : ''}" viewBox="0 0 300 182" role="img" aria-label="Açı kadranı"${handler}>
+    return `<svg class="ar-scene ar-dial${locked ? ' static' : ''}" viewBox="0 0 300 300" style="max-width:360px;margin:auto" role="img" aria-label="Açı kadranı"${handler}>
       ${dialBase()}
       <path id="arWedge" d="${wedge(v)}" fill="#60a5fa" opacity=".16"/>
       <g id="arRod" transform="rotate(${v - 90} ${CX} ${CY})">
@@ -187,16 +185,16 @@
       <circle cx="${CX}" cy="${CY}" r="9" fill="#f59e0b" stroke="#fff" stroke-width="2.5"/></svg>`;
   }
   function angleReveal(a, rows) {
-    const t = clamp(Number(a.target), 0, 180);
+    const t = clamp(Number(a.target), 0, 360);
     const list = rows.map((r, i) => ({ r, i })).filter(x => !x.r.missed && Number.isFinite(Number(x.r.v)));
     const lines = list.map(x => {
-      const v = clamp(Number(x.r.v), 0, 180), c = pinColor(x.r, x.i);
+      const v = clamp(Number(x.r.v), 0, 360), c = pinColor(x.r, x.i);
       const [lx, ly] = polar(v, R - 6), [ax, ay] = polar(v, R + 2);
       return `<g class="ar-appear" style="animation-delay:${(.5 + x.i * .07).toFixed(2)}s"><line x1="${CX}" y1="${CY}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="${c}" stroke-width="2" stroke-dasharray="4 3" opacity=".9"/>
         <circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="11" fill="#0b0f24" stroke="${c}" stroke-width="2"/><text x="${ax.toFixed(1)}" y="${(ay + 4.6).toFixed(1)}" text-anchor="middle" font-size="13">${x.r.av || '🙂'}</text></g>`;
     }).join('');
     const [tx, ty] = polar(t, R - 6);
-    return `<svg class="ar-scene static" viewBox="0 0 300 182" role="img" aria-label="Gerçek açı ${t} derece">
+    return `<svg class="ar-scene static" viewBox="0 0 300 300" style="max-width:360px;margin:auto" role="img" aria-label="Gerçek açı ${t} derece">
       ${dialBase(false)}
       <path d="${wedge(t)}" fill="#34d399" opacity=".2"/>
       <line x1="${CX}" y1="${CY}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="#34d399" stroke-width="6" stroke-linecap="round" pathLength="1" class="ar-draw"/>
@@ -205,7 +203,7 @@
   }
   function angleControl() {
     const v = AR.val == null ? DEFAULT.angle : AR.val;
-    return `<div class="ar-controls"><input id="arenaVal" class="ar-range" type="range" min="0" max="180" value="${v}" oninput="arSet('angle',this.value)" aria-label="Açı">
+    return `<div class="ar-controls"><input id="arenaVal" class="ar-range" type="range" min="0" max="360" value="${v}" oninput="arSet('angle',this.value)" aria-label="Açı">
       <button class="ar-lock" type="button" onclick="sendArena()">🔒 AÇIYI KİLİTLE</button></div>`;
   }
 
@@ -289,7 +287,7 @@
     }
   }
   window.arSet = function (kind, raw) {
-    const max = kind === 'angle' ? 180 : 100;
+    const max = kind === 'angle' ? 360 : 100;
     const n = Number(raw);
     if (!Number.isFinite(n)) return;
     const v = clamp(Math.round(n), 0, max);
@@ -310,8 +308,7 @@
     // angle
     const sc = r.width / 300;
     const dx = (ev.clientX - r.left) / sc - CX;
-    let dy = CY - (ev.clientY - r.top) / sc;
-    if (dy < 0) dy = 0;
+    const dy = CY - (ev.clientY - r.top) / sc;
     if (dx === 0 && dy === 0) return AR.val == null ? DEFAULT.angle : AR.val;
     return 180 - Math.atan2(dy, dx) * 180 / Math.PI;
   }
