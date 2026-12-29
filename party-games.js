@@ -6,8 +6,8 @@ const { setTimeout, clearTimeout } = require('./room-clock');
 const maps = require('./data/route-maps.json');
 const extra = require('./data/map-extra.json');
 
-const IDS = ['isimsehir', 'haritabul', 'ikidogru', 'bomba', 'ikiharf', 'ansiklopedi'];
-const SEC = { isimsehir: 120, haritabul: 30, ikidogru: 90, bomba: 15, ikiharf: 60, ansiklopedi: 60 };
+const IDS = ['isimsehir', 'haritabul', 'ikidogru', 'bomba', 'ikiharf', 'ansiklopedi', 'tanima', 'kimyazdi', 'uyum'];
+const SEC = { isimsehir: 120, haritabul: 30, ikidogru: 90, bomba: 15, ikiharf: 60, ansiklopedi: 60, tanima: 30, kimyazdi: 60, uyum: 30 };
 const MAP_CATS = { 'Türkiye İlleri': 'tr', 'Dünya Ülkeleri': 'world' };
 let ctx;
 const init = c => { ctx = c; };
@@ -199,9 +199,111 @@ function startGuessing(r) {
   timer(r, 40); ctx.push(r);
 }
 
+/* ---------------- Tanıma oyunları ---------------- */
+// Beni Ne Kadar Tanıyorsun · Kim Yazdı · İkili Uyum. "Karne" turlar boyunca r.karne içinde birikir.
+const bank = list => list.map(x => x.split('|'));
+const TANIMA = bank(["Issız adaya düşsem yanıma alacağım ilk şey?|Telefonum (çekmese de)|Bir yastık|Koca bir kavanoz çikolata|Beni kurtaracak biri", "Bir günlüğüne görünmez olsam ne yaparım?|Dedikodu dinlerim|Bedavaya uçağa binerim|Birilerini korkuturum|Uyurum, kimse bulamaz", "Zombi istilasında rolüm ne olur?|Plan yapan lider|İlk ısırılan|Erzak istifleyen|Zombiyle arkadaş olmaya çalışan", "Piyangodan büyük ikramiye çıksa ilk işim?|İşi/okulu bırakmak|Ev almak|Dünya turu|Kimseye söylememek", "Gece 3'te uyanıksam büyük ihtimalle...|Video izliyorum|Eski anıları düşünüyorum|Buzdolabının önündeyim|Aslında hiç uyanık olmam", "Hayatımın filmi çekilse türü ne olur?|Komedi|Dram|Macera|Belgesel: hiçbir şey olmuyor", "Bir süper gücüm olacaksa hangisini seçerim?|Zihin okumak|Işınlanmak|Zamanı durdurmak|Hiç yorulmamak", "Arkadaş grubunda en çok hangi rolü oynarım?|Organizatör|Güldüren|Dert dinleyen|Son dakika iptal eden", "Telefonum %1'ken son yaptığım şey?|Mesaj atmak|Şarj aleti aramak|Video izlemeye devam etmek|Panik", "Bir restoranda sipariş verirken...|Hep aynısını söylerim|Menüyü yarım saat incelerim|Yanımdakinin aynısını isterim|En garip şeyi denerim", "Zamanda yolculuk yapsam nereye giderim?|Çocukluğuma|100 yıl sonrasına|Eski Mısır'a|Geçen haftaya, bir lafı geri almaya", "Sinirlenince ne yaparım?|Susarım|Uzun uzun anlatırım|Bir şeyler yerim|İçimde mahkeme kurarım", "Bir hayvan olarak dünyaya gelsem?|Ev kedisi|Kartal|Yunus|Panda", "Sabah alarmı çalınca?|Hemen kalkarım|5 kez ertelerim|Kapatıp uyurum|Alarmdan önce uyanırım", "En çok neye para harcarım?|Yemek|Giyim|Teknoloji|Ne olduğunu ben de bilmiyorum", "Sahneye çıkmak zorunda kalsam?|Şarkı söylerim|Stand-up yaparım|Dans ederim|Arka kapıdan kaçarım", "Beni en kolay ne mutlu eder?|Güzel bir yemek|İptal olan bir plan|Sürpriz bir mesaj|Para", "Korku filminde ilk hatam ne olur?|Bodruma inmek|Kim var orada demek|Gruptan ayrılmak|Filmde uyuyakalmak", "Bir haftalığına bir şeyi bırakmam gerekse en zoru?|Telefon|Tatlı|Kahve ya da çay|Konuşmak", "Tatil anlayışım?|Deniz kenarında yatmak|Müze müze gezmek|Doğada kamp|Evden çıkmamak", "Gizli yeteneğim olsa ne çıkar?|Yemek yapmak|Taklit|Her yerde uyumak|Bahane üretmek", "Bir mesajı görünce genelde?|Anında cevaplarım|İçimden cevaplayıp unuturum|Saatler sonra dönerim|Sesli mesaj atarım", "Ünlü olsam ne ile ünlü olurum?|Müzik|Komik bir video|Bilimsel bir buluş|Büyük bir skandal", "Kaybolursam ne yaparım?|Haritaya bakarım|Birine sorarım|Emin adımlarla yanlış yöne yürürüm|Olduğum yerde beklerim", "Yeni yılda tutmayacağım ilk karar hangisi?|Spora başlamak|Erken yatmak|Para biriktirmek|Telefonu azaltmak"]);
+const UYUM = bank(["Hangisi daha dayanılmaz?|Yavaş internet|Yavaş yürüyen biri|Sesli çiğneyen biri|Spoiler veren biri", "İdeal cumartesi?|Kalabalık bir buluşma|Evde dizi maratonu|Yollara düşmek|Öğlene kadar uyku", "Pizzaya ananas?|Harika olur|Asla|Aç kalırsam yerim|Önce tadına bakarım", "Bir evde yaşayacak olsak nerede?|Deniz kıyısı|Dağ evi|Şehrin göbeği|Sakin bir köy", "Arkadaşın gece 4'te ararsa?|Hemen açarım|Sabah dönerim|Açar, sövüp dinlerim|Telefonum zaten sessizde", "Hangi güç daha iyi?|Uçmak|Görünmezlik|Zihin okumak|Geçmişi değiştirmek", "Yolculukta en önemli şey?|Cam kenarı|Güzel müzik|Atıştırmalık|Uyuyabilmek", "Para mı, zaman mı?|Para|Zaman|İkisi yoksa uyku|Parayla zaman alırım", "Kavgadan sonra ilk adım?|Hemen ben atarım|Karşıdan beklerim|Komik bir şey yollarım|Hiç olmamış gibi davranırım", "Hangisinden vazgeçemezsin?|Müzik|Film ve dizi|Oyun|Sosyal medya", "Buluşmaya ne zaman varırsın?|Erken|Tam vaktinde|10 dakika geç|Evden yeni çıkarken yoldayım derim", "Kışın en güzel şeyi?|Kar|Sıcak içecek|Battaniye|Bitmesi", "Hangi iş daha çekilmez?|Bulaşık|Ütü|Yemek yapmak|Oda toplamak", "Sürpriz parti?|Bayılırım|Utanırım|Önceden sezerim|Kapıdan geri dönerim", "Uzaya tek yön bilet verseler?|Giderim|Asla|Arkadaşlarım gelirse|Wi-Fi varsa", "Kahvaltının yıldızı?|Menemen|Sucuklu yumurta|Bal kaymak|Kahvaltı yapmam", "Fotoğraf çekilirken?|Poz veririm|Kaçarım|Komik surat yaparım|Fotoğrafı ben çekerim", "Bir sır öğrenince?|Mezara götürürüm|Bir kişiye söylerim|Belli etmeden ima ederim|Unuturum", "Hangisi daha korkunç?|Sahnede konuşmak|Böcek|Telefonu kaybetmek|Yanlış kişiye mesaj atmak", "Mutlu son mu, gerçekçi son mu?|Mutlu son|Gerçekçi son|Ters köşe|Devam filmi"]);
+const YAZ = ["Gizlice yaptığın ama kimsenin bilmediği bir alışkanlık?", "Kendine bir unvan verecek olsan ne olurdu?", "Hayatında en son neye gereksiz yere sinirlendin?", "Müze açsan içinde ne sergilerdin?", "Çocukken inandığın en saçma şey?", "Bir reklamda oynasan neyin reklamı olurdu?", "Sana bir ada verseler adını ne koyardın?", "Dünyadan tek bir şeyi silebilsen neyi silerdin?", "Hayatının şu anki bölümüne bir film adı ver.", "En son neyi googleladın? (dürüst ol)", "Bir günlüğüne ülkeyi yönetsen çıkaracağın ilk yasa?", "Kimsenin anlamadığı ama sana göre çok lezzetli bir karışım?", "Uzaylılara insanlığı tek cümleyle nasıl anlatırdın?", "En utanç verici küçük anın?", "Bir dükkân açsan ne satardın, adı ne olurdu?", "Görünmez bir arkadaşın olsa adı ne olurdu?", "Yastığının altında bir dilek kâğıdı olsa üstünde ne yazardı?", "En gereksiz yeteneğin?", "Gelecekteki sana iki kelimelik uyarın?", "Bir şarkı seni anlatsa adı ne olurdu?"];
+function fresh(r, key, list) {
+  const used = r.usedKeys || (r.usedKeys = new Set());
+  let left = list.map((_, i) => i).filter(i => !used.has(key + i));
+  if (!left.length) left = list.map((_, i) => i);
+  const i = left[crypto.randomInt(left.length)];
+  used.add(key + i);
+  return list[i];
+}
+function karneOf(r) {
+  return r.karne || (r.karne = { names: new Map(), stars: new Map(), know: new Map(), match: new Map() });
+}
+function tally(map, key, ok) {
+  const t = map.get(key) || { ok: 0, n: 0 };
+  t.n++; if (ok) t.ok++;
+  map.set(key, t);
+}
+// Karne satırları: [başlık, değer]
+function karne(r) {
+  const k = r.karne;
+  if (!k) return null;
+  const name = id => k.names.get(id) || '?';
+  const pct = t => Math.round(100 * t.ok / t.n);
+  const lines = [];
+  const bySubject = new Map(), totals = new Map();
+  for (const [key, t] of k.know) {
+    const [guesser, subject] = key.split('>');
+    const best = bySubject.get(subject);
+    if (t.ok && (!best || pct(t) > best.p)) bySubject.set(subject, { p: pct(t), who: [name(guesser)] });
+    else if (best && t.ok && pct(t) === best.p) best.who.push(name(guesser));
+    const sum = totals.get(subject) || { ok: 0, n: 0 };
+    sum.ok += t.ok; sum.n += t.n; totals.set(subject, sum);
+  }
+  for (const [subject, b] of bySubject) lines.push([`🏅 ${name(subject)} için en iyi tanıyan`, `${b.who.join(', ')} · %${b.p}`]);
+  if (totals.size > 1 && new Set([...totals.values()].map(pct)).size > 1) {
+    const [id, t] = [...totals].sort((a, b) => pct(a[1]) - pct(b[1]))[0];
+    lines.push(['🕵️ En gizemli kişi', `${name(id)} · %${pct(t)} bilindi`]);
+  }
+  const pairs = [...k.match].sort((a, b) => pct(b[1]) - pct(a[1]));
+  const label = ([key, t]) => `${key.split('+').map(name).join(' & ')} · %${pct(t)}`;
+  if (pairs.length) lines.push(['💞 En uyumlu ikili', label(pairs[0])]);
+  if (pairs.length > 1 && pct(pairs[0][1]) > pct(pairs[pairs.length - 1][1])) lines.push(['⚡ En zıt ikili', label(pairs[pairs.length - 1])]);
+  return lines.length ? lines : null;
+}
+// Kim Yazdı: sıradaki cevap
+function nextAnswer(r) {
+  const s = r.party;
+  s.at++;
+  while (s.at < s.order.length && !r.players.has(s.order[s.at])) s.at++;
+  if (s.at >= s.order.length) return ctx.reveal(r);
+  s.step = 'vote'; s.votes = new Map();
+  timer(r, 25); ctx.push(r);
+}
+function startMatching(r) {
+  const s = r.party;
+  s.order = shuffle([...s.texts.keys()]); s.at = -1;
+  nextAnswer(r);
+}
+function authorResult(r) {
+  const s = r.party, author = s.order[s.at];
+  const add = (pid, n) => s.points.set(pid, (s.points.get(pid) || 0) + n);
+  for (const [pid, guess] of s.votes) {
+    const ok = guess === author;
+    tally(karneOf(r).know, pid + '>' + author, ok);
+    if (ok) { add(pid, 100); s.right.set(pid, (s.right.get(pid) || 0) + 1); } else add(author, 50);
+  }
+  s.step = 'result';
+  timer(r, 6); ctx.push(r);
+}
+
 /* ---------------- Ortak ---------------- */
 // r.q ve oyun durumunu kurar; ilk süreyi sunucunun genel zamanlayıcısı başlatır.
 function start(r, game) {
+  if (r.round === 1) r.karne = null;
+  if (game === 'tanima' || game === 'uyum' || game === 'kimyazdi') {
+    const k = karneOf(r);
+    for (const p of r.players.values()) k.names.set(p.id, p.name);
+  }
+  if (game === 'tanima') {
+    // Herkes sırayla yıldız olur: en az yıldız olmuş oyuncu seçilir.
+    const k = karneOf(r), people = shuffle(online(r));
+    const star = people.sort((a, b) => (k.stars.get(a.id) || 0) - (k.stars.get(b.id) || 0))[0] || [...r.players.values()][0];
+    k.stars.set(star.id, (k.stars.get(star.id) || 0) + 1);
+    const [t, ...o] = fresh(r, 'tn', TANIMA);
+    r.party = { game, step: 'pick', star: star.id, t, o, picks: new Map() };
+    r.q = { t, c: 'Beni Ne Kadar Tanıyorsun?' };
+    return;
+  }
+  if (game === 'uyum') {
+    const [t, ...o] = fresh(r, 'uy', UYUM);
+    r.party = { game, step: 'pick', t, o, picks: new Map() };
+    r.q = { t, c: 'İkili Uyum' };
+    return;
+  }
+  if (game === 'kimyazdi') {
+    const t = fresh(r, 'ky', YAZ);
+    r.party = { game, step: 'write', t, texts: new Map(), points: new Map(), right: new Map(), votes: new Map(), at: -1, order: [] };
+    r.q = { t, c: 'Kim Yazdı?' };
+    return;
+  }
   if (game === 'ansiklopedi') {
     const used = r.usedKeys || new Set();
     const fresh = RARE.filter(x => !used.has('sa:' + x[0]));
@@ -240,6 +342,11 @@ function start(r, game) {
 function timeUp(r) {
   const s = r.party;
   if (!s) return false;
+  if (s.game === 'kimyazdi') {
+    if (s.step === 'write') { if (s.texts.size < 2) return false; startMatching(r); return true; }
+    if (s.step === 'vote') { authorResult(r); return true; }
+    nextAnswer(r); return true;
+  }
   if (s.game === 'bomba') return explode(r);
   if (s.game === 'ansiklopedi' && s.step === 'write' && s.fakes.size) { startGuessing(r); return true; }
   if ((s.game === 'isimsehir' || s.game === 'ikiharf') && s.step === 'write') { startReview(r); return true; }
@@ -253,6 +360,38 @@ function timeUp(r) {
 function score(r, rows) {
   const s = r.party;
   const row = (p, v, pts) => { ctx.givePoints(r, p, pts); rows.push({ n: p.name, av: p.av, v, pts }); };
+  if (s.game === 'tanima') {
+    const real = s.picks.get(s.star), k = karneOf(r);
+    let known = 0;
+    for (const p of r.players.values()) {
+      if (p.id === s.star || p.bot) continue;
+      const guess = s.picks.get(p.id), ok = real !== undefined && guess === real;
+      if (real !== undefined && guess !== undefined) tally(k.know, p.id + '>' + s.star, ok);
+      if (ok) known++;
+      row(p, ok ? '✅ Bildi' : guess === undefined ? 'Cevap vermedi' : '❌ Bilemedi', ok ? 100 : 0);
+    }
+    const star = r.players.get(s.star);
+    if (star) row(star, `⭐ ${known} kişi tanıdı`, known * 50);
+    return { revVal: real === undefined ? null : s.o[real], revExtra: real === undefined ? 'Yıldız cevap vermedi, bu turda puan yok.' : 'Bilen 100, yıldız ise bilen kişi başına 50 puan.' };
+  }
+  if (s.game === 'uyum') {
+    const k = karneOf(r), ids = [...s.picks.keys()];
+    ids.forEach((a, i) => ids.slice(i + 1).forEach(b => tally(k.match, [a, b].sort().join('+'), s.picks.get(a) === s.picks.get(b))));
+    for (const p of r.players.values()) {
+      if (p.bot) continue;
+      const mine = s.picks.get(p.id);
+      const same = mine === undefined ? 0 : ids.filter(id => id !== p.id && s.picks.get(id) === mine).length;
+      row(p, mine === undefined ? 'Cevap vermedi' : `${s.o[mine]} · ${same} kişiyle aynı`, same * 50);
+    }
+    return { revVal: null, revExtra: 'Seninle aynı cevabı veren her kişi 50 puan.' };
+  }
+  if (s.game === 'kimyazdi') {
+    for (const p of r.players.values()) {
+      if (!s.texts.has(p.id) && !s.points.has(p.id)) continue;
+      row(p, `${s.right.get(p.id) || 0} yazarı bildi`, s.points.get(p.id) || 0);
+    }
+    return { revVal: null, revExtra: s.texts.size > 1 ? 'Yazarı bilen 100, yanıltan yazar kişi başına 50 puan.' : 'Yeterli cevap yazılmadı.' };
+  }
   if (s.game === 'ansiklopedi') {
     for (const p of r.players.values()) {
       const card = s.cards[s.votes.get(p.id)], right = Boolean(card && card.real);
@@ -323,6 +462,30 @@ function score(r, rows) {
 }
 function view(r, p) {
   const s = r.party, reveal = r.phase === 'reveal';
+  const who = id => (r.players.get(id) || {}).name;
+  if (s.game === 'tanima' || s.game === 'uyum') {
+    const star = s.star && r.players.get(s.star);
+    return {
+      game: s.game, step: reveal ? 'reveal' : 'pick', t: s.t, o: s.o,
+      star: star ? { n: star.name, av: star.av, me: star.id === p.id } : null,
+      mine: s.picks.has(p.id) ? s.picks.get(p.id) : null, count: s.picks.size,
+      real: reveal && s.star ? (s.picks.has(s.star) ? s.picks.get(s.star) : null) : null,
+      by: reveal ? s.o.map((_, i) => [...s.picks].filter(([id, v]) => v === i && id !== s.star).map(([id]) => who(id)).filter(Boolean)) : null,
+      karne: reveal ? karne(r) : null
+    };
+  }
+  if (s.game === 'kimyazdi') {
+    const author = s.order[s.at], done = s.step === 'result';
+    return {
+      game: s.game, step: reveal ? 'reveal' : s.step, t: s.t, mine: s.texts.get(p.id) || '', sentCount: s.texts.size,
+      text: author ? s.texts.get(author) : '', own: author === p.id, index: s.at + 1, total: s.order.length,
+      people: s.step === 'vote' ? s.order.filter(id => id !== p.id && r.players.has(id)).map(id => ({ id, n: who(id), av: r.players.get(id).av })) : null,
+      vote: s.votes.get(p.id) || null, voteCount: s.votes.size,
+      author: done ? who(author) : null,
+      right: done ? [...s.votes].filter(([, v]) => v === author).map(([id]) => who(id)).filter(Boolean) : null,
+      karne: reveal ? karne(r) : null
+    };
+  }
   if (s.game === 'ansiklopedi') {
     const name = id => (r.players.get(id) || {}).name;
     return {
@@ -385,6 +548,24 @@ function socket(s, me) {
     const [r, p] = me(s);
     if (!r || r.paused || r.phase !== 'question' || !r.party || r.party.game !== r.game || ![].concat(games).includes(r.game)) return;
     fn(r, p, r.party, value);
+  });
+  on('tn:pick', ['tanima', 'uyum'], (r, p, st, i) => {
+    if (st.picks.has(p.id) || !Number.isInteger(i) || i < 0 || i >= st.o.length) return;
+    st.picks.set(p.id, i);
+    if (online(r).every(x => st.picks.has(x.id))) ctx.reveal(r); else ctx.push(r);
+  });
+  on('ky:write', 'kimyazdi', (r, p, st, v) => {
+    if (st.step !== 'write') return;
+    const text = clean(v, 90);
+    if (text.length < 2) return s.emit('toast', 'Bir şeyler yaz.');
+    st.texts.set(p.id, text);
+    if (online(r).every(x => st.texts.has(x.id)) && st.texts.size > 1) startMatching(r); else ctx.push(r);
+  });
+  on('ky:vote', 'kimyazdi', (r, p, st, id) => {
+    const author = st.order[st.at];
+    if (st.step !== 'vote' || p.id === author || st.votes.has(p.id) || id === p.id || !st.texts.has(id)) return;
+    st.votes.set(p.id, id);
+    if (online(r).filter(x => x.id !== author).every(x => st.votes.has(x.id))) authorResult(r); else ctx.push(r);
   });
   on('is:save', ['isimsehir', 'ikiharf'], (r, p, st, v) => {
     if (st.step !== 'write' || !Array.isArray(v) || st.ready.has(p.id)) return;
@@ -468,4 +649,4 @@ function serve(req, res, urlPath) {
   return true;
 }
 
-module.exports = { IDS, SEC, MAP_CATS, init, has, start, arm, timeUp, score, view, socket, serve };
+module.exports = { karne, IDS, SEC, MAP_CATS, init, has, start, arm, timeUp, score, view, socket, serve };

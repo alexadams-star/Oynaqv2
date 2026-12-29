@@ -27,6 +27,12 @@
 .pg-syl{font-size:72px;font-weight:900;text-align:center;line-height:1.1;color:#fb7185}
 .pg-stmt{text-align:left}
 .pg-stmt.lie{background:#b91c1c}.pg-stmt.true{background:#15803d}.pg-stmt.picked{outline:3px solid #fbbf24}
+.tn-q{text-align:center}.tn-answer{font-size:24px;font-weight:900;text-align:center;margin:12px 0;overflow-wrap:anywhere}
+.tn-opt{text-align:left}.tn-opt small{display:block;opacity:.8;font-size:12.5px}.tn-opt.picked{outline:3px solid #fbbf24}.tn-opt.real{background:#15803d}
+#tnSnow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9000}
+#tnSnow i{position:absolute;top:-24px;font-style:normal;color:#fff;opacity:.45;animation:tnFall linear infinite}
+@keyframes tnFall{to{transform:translate(30px,108vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#tnSnow{display:none}}
 </style>`);
   const rows = s => `<div class="card">${((s.rev && s.rev.rows) || []).map(x => `<div class="pl"><b>${esc(x.n)}</b><span>${esc(x.v)}</span><b>+${x.pts}</b></div>`).join('')}</div>`;
   let roundKey = '';
@@ -178,13 +184,57 @@
       <p class="mu">${result ? 'Sıradakine geçiliyor…' : w.me ? 'Arkadaşların tahmin ediyor. Belli etme!' : g.vote !== null ? 'Cevabın alındı.' : 'Yalan olduğunu düşündüğüne dokun.'} · ${g.voteCount} oy</p></div>`;
   }
 
-  window.PARTY_GAMES = ['ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru'];
+  /* ---------- Tanıma oyunları (kar efektli) ---------- */
+  const COZY = ['tanima', 'kimyazdi', 'uyum'];
+  let snowing = false;
+  function snow() {
+    if (document.getElementById('tnSnow')) return;
+    const flakes = Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 41) % 100}%;font-size:${10 + (i % 4) * 4}px;animation-duration:${7 + (i % 6) * 1.6}s;animation-delay:-${(i * 1.3) % 11}s">❄</i>`).join('');
+    document.body.insertAdjacentHTML('beforeend', `<div id="tnSnow" aria-hidden="true">${flakes}</div>`);
+    if (!snowing) {
+      snowing = true;
+      sock.on('s', s => { if (!(s.phase === 'question' || s.phase === 'reveal') || !COZY.includes(s.game)) { const el = document.getElementById('tnSnow'); if (el) el.remove(); } });
+    }
+  }
+  const karneHTML = list => (list && list.length ? `<div class="card"><h2>📋 Karne</h2>${list.map(([a, b]) => `<div class="pl"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>` : '');
+  window.tnPick = i => sock.emit('tn:pick', i);
+  function pickGame(s, g) {
+    const done = g.step === 'reveal', solo = g.game === 'tanima';
+    const star = g.star || {};
+    const title = solo ? `<p class="mu">⭐ Yıldız: ${esc(star.av)} ${esc(star.n)}${star.me ? ' (sen)' : ''}</p>` : '';
+    const hint = done ? '' : solo ? (star.me ? 'Kendi cevabını seç. Arkadaşların bunu tahmin ediyor.' : `${esc(star.n)} ne cevap verirdi?`) : 'Kendi cevabını seç.';
+    const opts = g.o.map((o, i) => {
+      const names = done && g.by[i].length ? `<small>${g.by[i].map(esc).join(', ')}</small>` : '';
+      return `<button type="button" class="pg-stmt tn-opt ${g.mine === i ? 'picked' : ''} ${done && g.real === i ? 'real' : ''}" ${done || g.mine !== null ? 'disabled' : ''} onclick="tnPick(${i})">${done && g.real === i ? '⭐ ' : ''}${esc(o)}${names}</button>`;
+    }).join('');
+    return `<div class="card pop">${title}<h2 class="tn-q">${esc(g.t)}</h2>${hint ? `<p class="mu">${hint}</p>` : ''}${opts}${done ? '' : `<p class="mu">${g.mine !== null ? '✅ Cevabın alındı. ' : ''}${g.count}/${s.players.length} cevap</p>`}</div>${done ? rows(s) + karneHTML(g.karne) : ''}`;
+  }
+  let note = '';
+  window.kyText = el => { note = el.value; };
+  window.kyWrite = () => sock.emit('ky:write', note);
+  window.kyVote = id => sock.emit('ky:vote', id);
+  function authorGame(s, g) {
+    if (g.step === 'reveal') return rows(s) + karneHTML(g.karne);
+    if (g.step === 'write') return `<div class="card pop pg-stack"><h2 class="tn-q">${esc(g.t)}</h2><p class="mu">Cevabın isimsiz gösterilecek. Kendini ele verme!</p>
+      <input id="ky${s.round}" autocomplete="off" maxlength="90" value="${esc(note || g.mine)}" oninput="kyText(this)">
+      <button type="button" class="o" onclick="kyWrite()">${g.mine ? 'Güncelle' : 'GÖNDER'}</button><p class="mu">${g.mine ? '✅ Gönderildi. ' : ''}${g.sentCount}/${s.players.length} kişi yazdı</p></div>`;
+    const result = g.step === 'result';
+    const body = result ? `<p class="tn-answer">✍️ ${esc(g.author)}</p><p class="mu">${g.right.length ? 'Bilenler: ' + g.right.map(esc).join(', ') : 'Kimse bilemedi!'}</p>`
+      : g.own ? '<p class="mu">Bu senin cevabın. Belli etme!</p>'
+      : `<p class="mu">Bunu kim yazdı?</p>${g.people.map(p => `<button type="button" class="pg-stmt tn-opt ${g.vote === p.id ? 'picked' : ''}" ${g.vote ? 'disabled' : ''} onclick="kyVote('${esc(p.id)}')">${esc(p.av)} ${esc(p.n)}</button>`).join('')}`;
+    return `<div class="card pop"><p class="mu">${g.index}/${g.total} · ${esc(g.t)}</p><p class="tn-answer">“${esc(g.text)}”</p>${body}</div>`;
+  }
+
+  window.PARTY_GAMES = ['tanima', 'kimyazdi', 'uyum', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru'];
   window.playParty = s => {
-    const g = s.party, title = { ansiklopedi: 'Sahte Ansiklopedi', bomba: 'Kelime Bombası', ikiharf: 'İki Harf Bir Ünlü', isimsehir: 'İsim Şehir', haritabul: 'Haritada Bul', ikidogru: 'İki Doğru Bir Yalan' }[s.game];
+    const g = s.party, title = { tanima: 'Beni Ne Kadar Tanıyorsun?', kimyazdi: 'Kim Yazdı?', uyum: 'İkili Uyum', ansiklopedi: 'Sahte Ansiklopedi', bomba: 'Kelime Bombası', ikiharf: 'İki Harf Bir Ünlü', isimsehir: 'İsim Şehir', haritabul: 'Haritada Bul', ikidogru: 'İki Doğru Bir Yalan' }[s.game];
     const head = s.game === 'bomba' ? `${mixBanner(s)}<div class="mu">Tur ${s.round}/${s.cfg.rounds || '∞'} · ${title}</div>` : specialHeader(s, title);
     if (!g) return `${head}<div class="card msg">⏳ Hazırlanıyor…</div>`;
     const key = `${s.code}:${s.round}:${s.game}:${g.name || g.letter || ''}`;
-    if (key !== roundKey) { roundKey = key; draft = []; texts = ['', '', '']; fake = ''; view = null; pending = null; drag = null; }
+    if (key !== roundKey) { roundKey = key; draft = []; texts = ['', '', '']; fake = ''; view = null; pending = null; drag = null; note = ''; }
+    if (COZY.includes(s.game)) snow();
+    if (g.game === 'tanima' || g.game === 'uyum') return head + pickGame(s, g);
+    if (g.game === 'kimyazdi') return head + authorGame(s, g);
     return head + (g.game === 'ansiklopedi' ? bookGame(s, g) : g.game === 'bomba' ? bombGame(s, g) : g.game === 'isimsehir' || g.game === 'ikiharf' ? cityGame(s, g) : g.game === 'haritabul' ? mapGame(s, g) : lieGame(s, g));
   };
 
@@ -258,6 +308,6 @@
       else save();
     });
   };
-  window.nightHTML = s => (s.night && s.night.length
+  window.nightHTML = s => karneHTML(s.karne) + (s.night && s.night.length
     ? `<div class="card"><h2>📸 Gece özeti</h2><p class="mu">En hızlı, en çok bilen ve en çok yanılan tek görselde.</p><button type="button" class="g" onclick="pgShare()">Görseli paylaş / kaydet</button></div>` : '');
 })();

@@ -405,11 +405,11 @@ const routeGame = require('./route-game');
 const party = require('./party-games');
 const extras = require('./extras');
 const { setTimeout, clearTimeout } = require('./room-clock');
-const MIX_ALLOWED = new Set(['ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'bizim', 'rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
+const MIX_ALLOWED = new Set(['tanima', 'kimyazdi', 'uyum', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'bizim', 'rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
 const MIX_FORBIDDEN = new Set(['quoridor', 'quoridor4', 'codenames', 'werewolf', 'imposter', 'tabu']);
 const ALL_GAMES = new Set([
   'quoridor', 'quoridor4',
-  'duel321', 'rota', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'bizim',
+  'tanima', 'kimyazdi', 'uyum', 'duel321', 'rota', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'bizim',
   'tf', 'closest', 'priceguess', 'comparison', 'guessarena', 'quiz', 'liar', 'wyr', 'ml', 'emoji',
   'codenames', 'werewolf', 'imposter', 'song', 'songburst', 'film', 'pixel', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks',
   'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'tabu', 'auction', 'celebrityage', 'careerpath', 'battleship'
@@ -2342,6 +2342,7 @@ function buildView(r, p) {
     awards: r.awards || {},
     custom: r.phase === 'lobby' ? extras.customView(r, p) : null,
     night: r.phase === 'lobby' || r.phase === 'end' ? extras.summary(r) : null,
+    karne: r.phase === 'end' ? party.karne(r) : null,
     mine: r.phase === 'question' && r.ans && r.ans.has(akey(r, p)),
     attempt: r.phase === 'question' && r.wrong && r.wrong.get(akey(r, p))
       ? { n: r.wrong.get(akey(r, p)).n, last: r.wrong.get(akey(r, p)).last, retryIn: Math.max(0, r.wrong.get(akey(r, p)).until - Date.now()) }
@@ -3394,7 +3395,7 @@ function setupSocket(s) {
   s.on('answer', v => {
     const [r, p] = me(s);
     if (!r || r.phase !== 'question') return;
-    if (['codenames', 'werewolf', 'imposter', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'ansiklopedi', 'bomba', 'ikiharf', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4'].includes(r.game)) return;
+    if (['codenames', 'werewolf', 'imposter', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'ansiklopedi', 'bomba', 'ikiharf', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4', 'tanima', 'kimyazdi', 'uyum'].includes(r.game)) return;
 
     if (r.game === 'duel321') {
       const guess = clean(v, 60);
