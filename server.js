@@ -2668,7 +2668,7 @@ const srv = http.createServer((req, res) => {
       pixelCount: pixelPool.length,
     }));
   }
-  const staticFiles = { '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript', '/admin.js': 'text/javascript', '/party.js': 'text/javascript' };
+  const staticFiles = { '/iz.js': 'text/javascript', '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript', '/admin.js': 'text/javascript', '/party.js': 'text/javascript' };
   const reqPath = req.url.split('?')[0];
   if (staticFiles[reqPath]) {
     return sendFile(req, res, path.join(__dirname, reqPath.slice(1)), staticFiles[reqPath] + '; charset=utf-8');
@@ -3557,7 +3557,7 @@ function setupSocket(s) {
 }
 // Bozuk/kötü niyetli tek bir mesaj sunucuyu (ve tüm odaları) düşürmesin.
 // ---- Yalnızca site sahibi (ADMIN_SIFRE): süreyi durdur / devam ettir / ileri al ----
-const PAUSE_OK = new Set(['disconnect', 'leave', 'create', 'join', 'join:cancel', 'rejoin', 'react', 'kick', 'stop', 'reset', 'boss:login', 'boss:pause', 'boss:skip', 'boss:rooms']);
+const PAUSE_OK = new Set(['disconnect', 'leave', 'create', 'join', 'join:cancel', 'rejoin', 'react', 'kick', 'stop', 'reset', 'boss:login', 'boss:pause', 'boss:skip', 'boss:rooms', 'iz']);
 const roomTimers = r => [r.timer, r.sceneTimer, r.memoryTimer, r.careerTimer, r.kelimeHintTimer, r.bs && r.bs.shotTimer, r.tabu && r.tabu.grace].filter(t => t && t.pause);
 function pauseRoom(r) {
   if (r.paused || (r.phase !== 'question' && r.phase !== 'reveal')) return;

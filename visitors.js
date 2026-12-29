@@ -6,6 +6,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 
 const MAX = 3000;
+const MAX_EV = 150; // ziyaretçi başına saklanan son hareket sayısı
 const FILE = process.env.ZIYARET_DOSYASI || '';
 let rows = [];
 let seq = 0;
@@ -34,6 +35,9 @@ const time = t => t ? new Date(t).toLocaleString('tr-TR', { timeZone: 'Europe/Is
 function save(r) {
   if (FILE) fs.appendFile(FILE, JSON.stringify(r) + '\n', () => {});
 }
+// Hareketler sık geldiği için dosyaya 15 saniyede bir toplu yazılır.
+const dirty = new Set();
+setInterval(() => { dirty.forEach(save); dirty.clear(); }, 15000).unref();
 function add(r) {
   r.id = Date.now().toString(36) + '-' + (seq++).toString(36);
   rows.push(r);
@@ -54,6 +58,19 @@ function track(socket) {
     r.seen = Date.now();
     save(r);
   };
+  // Tarayıcıdaki iz.js'in gönderdiği hareketler.
+  let sec = 0, count = 0;
+  socket.on('iz', text => {
+    const now = Date.now(), t = clip(text, 80);
+    if (now - sec > 1000) { sec = now; count = 0; }
+    if (!t || ++count > 8) return;
+    r.ev = r.ev || [];
+    r.ev.push([now, t]);
+    if (r.ev.length > MAX_EV) r.ev.shift();
+    if (!t.startsWith('👆')) r.state = t;
+    r.seen = now;
+    dirty.add(r);
+  });
   socket.on('create', name => {
     note(name);
     setImmediate(() => note('', socket.data && socket.data.code));
@@ -98,24 +115,40 @@ function page(req, res) {
     return send(401, '<meta charset="utf-8">Şifre gerekli.', { 'WWW-Authenticate': 'Basic realm="Oynaq", charset="UTF-8"' });
   }
   const now = Date.now();
+  const id = new URL(req.url, 'http://x').searchParams.get('k');
+  if (id) return send(200, detail(rows.find(r => r.id === id), now));
   const day = t => new Date(t).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' });
   const today = rows.filter(r => day(r.in) === day(now));
   const online = rows.filter(r => !r.out && !r.view);
   const body = rows.slice().reverse().map(r => `<tr>
-    <td><b>${esc(r.name || r.view || 'isimsiz')}</b>${r.room ? `<small>Oda ${esc(r.room)}</small>` : ''}</td>
+    <td><a href="/ziyaretciler?k=${esc(r.id)}"><b>${esc(r.name || r.view || 'isimsiz')}</b></a>${r.room ? `<small>Oda ${esc(r.room)}</small>` : ''}</td>
+    <td>${esc(r.state || '—')}<small>${esc(r.ev ? r.ev[r.ev.length - 1][1] : '')}</small></td>
     <td>${esc(time(r.in))}</td>
     <td>${r.view ? '—' : r.out ? esc(time(r.out)) : '<span class="on">● Sitede</span>'}</td>
     <td>${r.view ? '—' : esc(duration((r.out || now) - r.in))}</td>
     <td>${esc(r.dev)}<small>${esc(r.ip)}</small></td></tr>`).join('');
   send(200, `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="30"><meta name="robots" content="noindex"><title>Oynaq · Ziyaretçiler</title><style>
+<meta http-equiv="refresh" content="10"><meta name="robots" content="noindex"><title>Oynaq · Ziyaretçiler</title><style>
 body{margin:0;padding:16px;background:#0f0b1e;color:#f5f3ff;font:14px/1.4 system-ui,sans-serif}h1{margin:0 0 12px;font-size:22px}
 .s{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.s div{background:#1b1535;border:1px solid #3a2f6b;border-radius:14px;padding:10px 18px}.s b{display:block;font-size:26px}
-.w{overflow-x:auto;background:#1b1535;border-radius:14px}table{border-collapse:collapse;width:100%;min-width:620px}
+.w{overflow-x:auto;background:#1b1535;border-radius:14px}table{border-collapse:collapse;width:100%;min-width:820px}a{color:#c4b5fd}
 th,td{text-align:left;padding:9px 12px;border-bottom:1px solid #2c2352;white-space:nowrap}th{color:#a49bc9;font-size:12px}
 small{display:block;color:#a49bc9}.on{color:#4ade80;font-weight:700}</style></head><body>
 <h1>👀 Ziyaretçiler</h1><div class="s"><div><b>${online.length}</b>şu an sitede</div><div><b>${today.length}</b>bugünkü giriş</div><div><b>${new Set(today.map(r => r.ip)).size}</b>bugün farklı IP</div></div>
-<div class="w"><table><tr><th>KİM</th><th>GİRİŞ</th><th>ÇIKIŞ</th><th>SÜRE</th><th>CİHAZ</th></tr>${body || '<tr><td colspan="5">Henüz kayıt yok.</td></tr>'}</table></div></body></html>`);
+<div class="w"><table><tr><th>KİM</th><th>NE YAPIYOR</th><th>GİRİŞ</th><th>ÇIKIŞ</th><th>SÜRE</th><th>CİHAZ</th></tr>${body || '<tr><td colspan="6">Henüz kayıt yok.</td></tr>'}</table></div></body></html>`);
+}
+
+// Tek bir ziyaretçinin hareket dökümü (en yeni en üstte).
+function detail(r, now) {
+  const clock = t => new Date(t).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' });
+  const list = r && r.ev ? r.ev.slice().reverse().map(([t, x]) => `<li><time>${esc(clock(t))}</time>${esc(x)}</li>`).join('') : '';
+  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="5"><meta name="robots" content="noindex"><title>Oynaq · Hareketler</title><style>
+body{margin:0;padding:16px;background:#0f0b1e;color:#f5f3ff;font:14px/1.4 system-ui,sans-serif}a{color:#c4b5fd}h1{font-size:22px;margin:12px 0 4px}
+p,time{color:#a49bc9}ul{list-style:none;padding:0}li{padding:9px 12px;margin-bottom:6px;background:#1b1535;border-radius:10px;overflow-wrap:anywhere}time{margin-right:12px}</style></head><body>
+<a href="/ziyaretciler">← Tüm ziyaretçiler</a>
+${r ? `<h1>${esc(r.name || r.view || 'isimsiz')}</h1><p>${esc(r.dev)} · ${esc(time(r.in))} · ${r.view ? '' : r.out ? 'çıktı' : 'sitede, ' + esc(duration(now - r.in))}${r.room ? ' · Oda ' + esc(r.room) : ''}</p>
+<ul>${list || '<li>Henüz hareket yok.</li>'}</ul>` : '<p>Kayıt bulunamadı.</p>'}</body></html>`;
 }
 
 module.exports = { track, view, page };
