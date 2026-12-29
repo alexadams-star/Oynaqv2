@@ -1,7 +1,9 @@
 'use strict';
 // Kim, ne zaman girdi, ne zaman çıktı? Kayıtlar /ziyaretciler sayfasında görünür.
 // Gerekli ortam değişkeni: ADMIN_SIFRE  (ayarlanmazsa sayfa kapalıdır)
-// İsteğe bağlı: ZIYARET_DOSYASI  (kalıcı diskteki bir dosya yolu; yoksa kayıtlar yeniden başlatmada silinir)
+// Güncellemelerde kayıtların silinmemesi için (biri yeterli):
+//   UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN  (ücretsiz dış veritabanı)
+//   ZIYARET_DOSYASI  (kalıcı diskteki bir dosya yolu)
 const fs = require('fs');
 const crypto = require('crypto');
 
@@ -32,16 +34,75 @@ function device(ua) {
   return (os + ' ' + br).trim();
 }
 const time = t => t ? new Date(t).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }) : '';
+// ---- Upstash: kayıtlar tek bir "hash" içinde, alan adı = kayıt id'si ----
+const DB_URL = process.env.UPSTASH_REDIS_REST_URL || '';
+const DB_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
+const DB = Boolean(DB_URL && DB_TOKEN);
+const KEY = 'oynaq:ziyaret';
+const pending = new Set(), gone = new Set();
+
+async function redis(cmd) {
+  const res = await fetch(DB_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + DB_TOKEN }, body: JSON.stringify(cmd), signal: AbortSignal.timeout(8000) });
+  const data = await res.json();
+  if (!res.ok || data.error) throw new Error(data.error || 'HTTP ' + res.status);
+  return data.result;
+}
+async function flush() {
+  if (!DB) return;
+  const batch = [...pending], old = [...gone];
+  pending.clear(); gone.clear();
+  try {
+    for (let i = 0; i < batch.length; i += 100) await redis(['HSET', KEY, ...batch.slice(i, i + 100).flatMap(r => [r.id, JSON.stringify(r)])]);
+    for (let i = 0; i < old.length; i += 500) await redis(['HDEL', KEY, ...old.slice(i, i + 500)]);
+  } catch (e) {
+    batch.forEach(r => pending.add(r)); old.forEach(id => gone.add(id)); // sonra yeniden denenir
+    console.error('[ziyaret kaydı] yazılamadı:', e.message);
+  }
+}
+async function load() {
+  try {
+    const found = [];
+    let cursor = '0';
+    do {
+      const [next, flat] = await redis(['HSCAN', KEY, cursor, 'COUNT', '200']);
+      cursor = String(next);
+      for (let i = 1; i < flat.length; i += 2) try { found.push(JSON.parse(flat[i])); } catch (e) {}
+    } while (cursor !== '0');
+    const byId = new Map(found.concat(rows).map(r => [r.id, r]));
+    const all = [...byId.values()].sort((a, b) => a.in - b.in);
+    all.slice(0, -MAX).forEach(r => gone.add(r.id));
+    rows = all.slice(-MAX);
+    const live = new Set(sockets.values());
+    for (const r of rows) if (!r.out && !r.view && !live.has(r)) r.out = r.seen || r.in;
+    console.log(`[ziyaret kaydı] ${found.length} eski kayıt yüklendi`);
+  } catch (e) {
+    console.error('[ziyaret kaydı] okunamadı:', e.message);
+    setTimeout(load, 30000).unref();
+  }
+}
+const sockets = new Map(); // şu an bağlı olanlar: socket id -> kayıt
+if (DB) {
+  load();
+  setInterval(flush, 15000).unref();
+  // Güncellemede sunucu kapatılmadan önce son kayıtları yaz.
+  process.once('SIGTERM', () => {
+    for (const r of sockets.values()) { r.out = Date.now(); pending.add(r); }
+    dirty.forEach(r => pending.add(r));
+    flush().finally(() => process.exit(0));
+  });
+}
+
 function save(r) {
   if (FILE) fs.appendFile(FILE, JSON.stringify(r) + '\n', () => {});
+  if (DB) pending.add(r);
 }
 // Hareketler sık geldiği için dosyaya 15 saniyede bir toplu yazılır.
 const dirty = new Set();
 setInterval(() => { dirty.forEach(save); dirty.clear(); }, 15000).unref();
 function add(r) {
-  r.id = Date.now().toString(36) + '-' + (seq++).toString(36);
+  r.id = Date.now().toString(36) + '-' + (seq++).toString(36) + crypto.randomBytes(2).toString('hex');
   rows.push(r);
-  if (rows.length > MAX) rows.shift();
+  if (rows.length > MAX) { const old = rows.shift(); if (DB) gone.add(old.id); }
   save(r);
   return r;
 }
@@ -50,6 +111,7 @@ function track(socket) {
   const h = socket.handshake.headers;
   const auth = socket.handshake.auth || {};
   const r = add({ in: Date.now(), out: 0, name: clip(auth.ad, 12), room: '', ip: ipOf(h, socket.handshake.address), dev: device(h['user-agent']) });
+  sockets.set(socket.id, r);
   console.log(`[GİRİŞ] ${time(r.in)} · ${r.name || 'isimsiz'} · ${r.ip} · ${r.dev}`);
 
   const note = (name, room) => {
@@ -80,6 +142,7 @@ function track(socket) {
   });
   socket.on('rejoin', () => setImmediate(() => note('', socket.data && socket.data.code)));
   socket.on('disconnect', () => {
+    sockets.delete(socket.id);
     r.out = Date.now();
     save(r);
     console.log(`[ÇIKIŞ] ${time(r.out)} · ${r.name || 'isimsiz'} · ${r.ip} · ${duration(r.out - r.in)} kaldı`);
