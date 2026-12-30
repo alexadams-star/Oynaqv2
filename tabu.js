@@ -104,6 +104,7 @@
     end: () => tone([[523, .12], [392, .12], [262, .3]], 'triangle'),
     yours: () => tone([[784, .1], [988, .1], [1175, .18]], 'triangle', .2)
   };
+  if (window.Yb && Yb.season) Object.assign(SND, { correct: () => Yb.play('dogru'), pass: () => Yb.play('pas'), tabu: () => Yb.play('yanlis'), start: () => Yb.play('kizak'), tick: () => Yb.play('tik'), tick3: () => Yb.play('tik3'), end: () => Yb.play('jingle'), yours: () => Yb.play('can') });
   const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
   /* ---------- Durum ---------- */

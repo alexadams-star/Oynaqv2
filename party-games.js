@@ -88,7 +88,7 @@ function newTarget(r) {
 }
 
 /* ---------------- İki Doğru Bir Yalan ---------------- */
-const VOTE_SEC = 30, RESULT_SEC = 7;
+const VOTE_SEC = 30, RESULT_SEC = 5;
 function nextWriter(r) {
   const s = r.party;
   s.at++;

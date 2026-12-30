@@ -7,86 +7,90 @@
   try { off = localStorage.getItem('yilbasiKapali') === '1'; } catch (e) {}
 
   document.head.insertAdjacentHTML('beforeend', `<style>
-body.yb{background:linear-gradient(180deg,#0b1d3a 0%,#3b0a14 45%,#06301c 100%) fixed!important}
-body.yb::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 0 12%,#ef444466,transparent 40%),radial-gradient(circle at 100% 70%,#22c55e55,transparent 42%),radial-gradient(circle at 78% 8%,#fde68a 0 22px,#fde68a44 26px,transparent 70px)}
-body.yb #app{padding-bottom:80px}
-body.yb .card{position:relative;border:2px solid #fbbf24aa;box-shadow:0 0 22px #dc262655,inset 0 0 30px #16a34a22}
-body.yb .card::before{content:'';position:absolute;left:10px;right:10px;top:-7px;height:13px;pointer-events:none;background:radial-gradient(circle at 11px 5px,#fff 8px,transparent 9px) 0 0/24px 13px repeat-x}
-body.yb h1::before,body.yb h1::after{content:' 🎄';font-size:.45em;-webkit-text-fill-color:initial}
-body.yb h2::before{content:'❄️ ';-webkit-text-fill-color:initial}
-body.yb button.o{color:#fff;background:repeating-linear-gradient(135deg,#dc2626 0 18px,#b91c1c 18px 36px);border:2px solid #fde68a}
+body.yb{background:linear-gradient(180deg,#0b1d3a 0%,#2a0f24 50%,#0b1a33 100%) fixed!important}
+body.yb .card{border-color:#f2c14e55}
+body.yb button.o{color:#fff;background:linear-gradient(135deg,#d62839,#9d1422);border:2px solid #f2c14e}
 body.yb #tnSnow{display:none}
-#ybGround,.ybHang{position:fixed;pointer-events:none}
-#ybGround{left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-end}
-#ybGround svg{width:104px;height:62px;display:block}
-.ybHang{top:0;z-index:8998;width:2px;background:#fde68a88}
-.ybHang b{position:absolute;bottom:-28px;left:-14px;font-size:28px;font-weight:400}
-.ybHang{transform-origin:top;animation:ybSwing 3.5s ease-in-out infinite}
 #ybLights,#ybSnow{position:fixed;left:0;right:0;pointer-events:none;overflow:hidden}
-#ybLights{top:0;height:30px;z-index:9001;display:flex;justify-content:space-around;border-top:2px solid #14532d}
-#ybLights i{width:12px;height:18px;margin-top:3px;border-radius:50%;animation:ybBlink 1.6s ease-in-out infinite}
+#ybLights{top:env(safe-area-inset-top,0px);height:18px;z-index:20;display:flex;justify-content:space-around;border-top:1px solid #2f6b4a}
+#ybLights i{width:7px;height:11px;margin-top:1px;border-radius:50%;animation:ybBlink 2.4s ease-in-out infinite}
 #ybSnow{top:0;bottom:0;z-index:9000}
-#ybSnow i{position:absolute;top:-24px;font-style:normal;color:#fff;opacity:.75;text-shadow:0 0 6px #bae6fd;animation:ybFall linear infinite}
-#ybBar{max-width:560px;margin:72px auto 0;padding:16px 14px;border-radius:18px;border:3px solid #fde68a;box-shadow:0 0 24px #fbbf2477;background:linear-gradient(135deg,#b91c1c,#14532d);color:#fff;display:flex;align-items:center;gap:10px;justify-content:space-between}
-#ybBar .ybBtns{display:flex;flex-direction:column;gap:5px}
-#ybTombala{display:block;max-width:560px;margin:10px auto 0;padding:14px;border-radius:16px;border:2px dashed #fde68a;background:#991b1b;color:#fff;font-weight:900;font-size:18px;text-align:center;text-decoration:none}
-#ybBar b{font-size:19px;text-shadow:0 2px 6px #000}
-#ybBar button{width:auto;min-height:36px;margin:0;padding:4px 10px;font-size:13px;flex:none;background:#0006;box-shadow:none}
-@keyframes ybSwing{0%,100%{rotate:6deg}50%{rotate:-6deg}}
-@keyframes ybBlink{50%{opacity:.25}}
+#ybSnow i{position:absolute;top:-24px;font-style:normal;color:#dbeafe;opacity:.45;animation:ybFall linear infinite}
+#ybScene{position:relative;width:100%;height:150px;overflow:hidden;pointer-events:none}
+#ybScene>svg{position:absolute;left:0;bottom:0;display:block}
+#ybSleigh{position:absolute;top:4px;left:0;width:150px;animation:ybFly 26s linear infinite}
+#ybBar{max-width:532px;margin:30px auto 0;padding:12px 14px;border-radius:18px;border:2px solid #f2c14e;background:linear-gradient(135deg,#8f1624,#0f4d33);color:#fff;display:flex;align-items:center;gap:8px}
+#ybBar b{font-size:15px;flex:1;min-width:0}
+#ybBar button{width:auto;min-height:40px;margin:0;padding:6px 12px;font-size:13px;flex:none;background:#0006;box-shadow:none}
+@media (max-width:560px){#ybBar{margin-left:10px;margin-right:10px}}
+@keyframes ybFly{from{transform:translateX(-170px)}to{transform:translateX(100vw)}}
+@keyframes ybBlink{50%{opacity:.3}}
 @keyframes ybFall{to{transform:translate(30px,108vh) rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#ybSnow{display:none}#ybLights i,.ybHang{animation:none}}
+@media (prefers-reduced-motion:reduce){#ybSnow,#ybSleigh{display:none}#ybLights i{animation:none}}
 </style>`);
-  document.body.insertAdjacentHTML('afterbegin', '<div id="ybBar"><b id="ybText"></b><span class="ybBtns"><button type="button" id="ybToggle"></button><button type="button" id="ybSound"></button></span></div><a id="ybTombala" href="/tombala.html">🎁 Yılbaşı Tombalası oyna</a>');
-  const bar = document.getElementById('ybBar'), text = document.getElementById('ybText'), toggle = document.getElementById('ybToggle');
+  document.body.insertAdjacentHTML('afterbegin', '<div id="ybBar"><b id="ybText"></b><button type="button" id="ybSound"></button><button type="button" id="ybToggle"></button></div>');
+  const bar = document.getElementById('ybBar'), text = document.getElementById('ybText'), toggle = document.getElementById('ybToggle'), sound = document.getElementById('ybSound');
+  const soundLabel = () => { sound.textContent = window.Yb && Yb.muted ? '🔕' : '🔔'; sound.setAttribute('aria-label', window.Yb && Yb.muted ? 'Sesi aç' : 'Sesi kapat'); };
+  sound.onclick = () => { if (window.Yb) Yb.toggle(); soundLabel(); };
+  soundLabel();
 
-  const flakes = (n, chars) => Array.from({ length: n }, (_, i) => `<i style="left:${(i * 37) % 100}%;font-size:${10 + (i % 4) * 4}px;animation-duration:${8 + (i % 6) * 1.7}s;animation-delay:-${(i * 1.3) % 13}s">${chars[i % chars.length]}</i>`).join('');
-  // Alt kenar: yalnızca iki köşede küçük, sabit boyutlu manzara (ekran genişleyince büyümez).
-  function ground() {
-    const fir = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M20 0l13 19h-7l11 17h-8l10 16H1l10-16H3l11-17H7Z" fill="#166534"/><path d="M20 0l8 12-5-2-3 4-4-4-4 2Z" fill="#dbeafe"/><rect x="17" y="52" width="6" height="7" fill="#78350f"/><g fill="#fbbf24"><circle cx="17" cy="24" r="2.2"/><circle cx="26" cy="37" r="2.2"/><circle cx="12" cy="45" r="2.2"/></g></g>`;
-    const drift = '<path d="M0 72Q28 58 58 68T120 72Z" fill="#bfdbfe" opacity=".35"/>';
-    const gift = '<g transform="translate(58 54)"><rect width="20" height="16" rx="2" fill="#dc2626"/><path d="M8 0h4v16H8zM0 5h20v3H0z" fill="#fde68a"/></g>';
-    const left = `<svg viewBox="0 0 120 72">${drift}${fir(4, 8, 1.05)}${fir(40, 30, .65)}</svg>`;
-    const right = `<svg viewBox="0 0 120 72">${drift.replace('<path', '<path transform="matrix(-1 0 0 1 120 0)"')}${fir(76, 8, 1.05)}${gift}</svg>`;
-    return left + right;
+  const flakes = (n, chars) => Array.from({ length: n }, (_, i) => `<i style="left:${(i * 37) % 100}%;font-size:${8 + (i % 4) * 3}px;animation-duration:${10 + (i % 6) * 2}s;animation-delay:-${(i * 1.7) % 17}s">${chars[i % chars.length]}</i>`).join('');
+
+  // Sayfanın sonunda duran gece köyü (kendi çizimimiz). Ekran genişliğine göre çizilir; kesilmez, uzamaz.
+  function village(w) {
+    let pines = '', houses = '';
+    for (let x = 6, i = 0; x < w; x += 26 + (i * 7) % 17, i++) {
+      const h = 34 + (i * 13) % 30, y = 112;
+      pines += `<path d="M${x} ${y - h}l${h * .2} ${h * .34}h-${h * .09}l${h * .24} ${h * .36}h-${h * .1}l${h * .2} ${h * .3}h-${h * .9}l${h * .2}-${h * .3}h-${h * .1}l${h * .24}-${h * .36}h-${h * .09}z"/>`;
+    }
+    for (let x = 34, i = 0; x < w - 40; x += 150 + (i * 31) % 60, i++) {
+      const y = 92 + (i % 2) * 6;
+      houses += `<g transform="translate(${x} ${y})"><rect width="38" height="28" fill="#5a2233"/><path d="M-6 2L19-18L44 2Z" fill="#8f1624"/><path d="M-6 2L19-18L44 2L39 3L19-12L1 3Z" fill="#c7d8f5"/><rect x="28" y="-16" width="6" height="11" fill="#3b1622"/><rect x="6" y="8" width="10" height="10" rx="1" fill="#ffd27a"/><rect x="23" y="8" width="9" height="20" rx="4" fill="#f2b552"/><path d="M11 8v10M6 13h10" stroke="#5a2233" stroke-width="1.5"/></g>`;
+    }
+    const wave = (y, amp, step) => { let d = `M0 ${y}`; for (let x = 0; x < w + step; x += step) d += `q${step / 2} ${-amp} ${step} 0t0 0`; return d; };
+    const hill = (y, amp, step) => { let d = `M0 ${y}`; for (let x = 0, i = 0; x < w; x += step, i++) d += `Q${x + step / 2} ${y + (i % 2 ? amp : -amp)} ${x + step} ${y}`; return d; };
+    return `<svg width="${w}" height="150" viewBox="0 0 ${w} 150"><defs>
+      <linearGradient id="ybS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f8fc7"/><stop offset="1" stop-color="#16264d"/></linearGradient></defs>
+      <g fill="#123a3a">${pines}</g>${houses}
+      <path d="${hill(118, 9, 170)}V150H0Z" fill="url(#ybS)"/>
+      <path d="${hill(118, 9, 170)}" fill="none" stroke="#cfe0ff" stroke-width="1.5" opacity=".55"/></svg>`;
   }
+  const deer = x => `<g transform="translate(${x} 0)" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" fill="none"><ellipse cx="14" cy="24" rx="11" ry="5" fill="#f2c14e"/><path d="M8 27l-5 9M12 28l-1 9M19 27l5 8M22 26l8 5M23 22l5-9l6 1M28 13l-3-8M26 9l-5-2M30 13l3-8M32 9l5-2"/></g>`;
+  const sleigh = `<svg id="ybSleigh" viewBox="0 0 150 44"><g><path d="M8 18q0 16 16 16h20q8 0 8-10l-8 4H24q-8 0-8-12Z" fill="#d62839"/><path d="M8 40h40q10 0 10-9M18 34v6M40 34v6" stroke="#f2c14e" stroke-width="2" fill="none"/><circle cx="31" cy="20" r="8" fill="#d62839"/><circle cx="34" cy="10" r="5" fill="#ffd9b8"/><path d="M29 8q2-10 12-4l-2 4Z" fill="#d62839"/><path d="M31 14q4 6 9-1Z" fill="#fff"/></g><path d="M48 24L72 24M94 24L106 24" stroke="#f2c14e" fill="none"/>${deer(68)}${deer(106)}</svg>`;
+
+  let sceneW = 0;
+  function scene() {
+    const el = document.getElementById('ybScene');
+    const w = document.documentElement.clientWidth;
+    if (!el || w === sceneW) return;
+    sceneW = w;
+    el.innerHTML = village(w) + sleigh;
+  }
+  addEventListener('resize', scene);
+
   function paint() {
     document.body.classList.toggle('yb', !off);
-    document.querySelectorAll('#ybLights,#ybSnow,#ybGround,.ybHang').forEach(el => el.remove());
+    document.querySelectorAll('#ybLights,#ybSnow,#ybScene').forEach(el => el.remove());
     toggle.textContent = off ? '🎄 Süsleri aç' : 'Süsleri kapat';
     if (off) return;
     const colors = ['#ef4444', '#fbbf24', '#22c55e', '#38bdf8'];
-    const bulbs = Array.from({ length: 18 }, (_, i) => `<i style="background:${colors[i % 4]};box-shadow:0 0 8px ${colors[i % 4]};animation-delay:-${(i % 4) * 0.4}s"></i>`).join('');
-    document.body.insertAdjacentHTML('beforeend', `<div id="ybLights" aria-hidden="true">${bulbs}</div><div id="ybSnow" aria-hidden="true">${flakes(46, ['❄', '❅', '❆', '•'])}</div><div id="ybGround" aria-hidden="true">${ground()}</div>${[['4%', 50, '🔴'], ['20%', 34, '⭐'], ['76%', 38, '🔔'], ['94%', 52, '🎁']].map(([left, h, icon], i) => `<div class="ybHang" aria-hidden="true" style="left:${left};height:${h}px;animation-delay:-${i * 0.7}s"><b>${icon}</b></div>`).join('')}`);
+    const bulbs = Array.from({ length: 16 }, (_, i) => `<i style="background:${colors[i % 4]};box-shadow:0 0 6px ${colors[i % 4]};animation-delay:-${(i % 4) * 0.6}s"></i>`).join('');
+    document.body.insertAdjacentHTML('beforeend', `<div id="ybLights" aria-hidden="true">${bulbs}</div><div id="ybSnow" aria-hidden="true">${flakes(24, ['❄', '•', '•'])}</div>`);
+    document.getElementById('app').insertAdjacentHTML('afterend', '<div id="ybScene" aria-hidden="true"></div>');
+    sceneW = 0; scene();
   }
-  const snd = document.getElementById('ybSound'), link = document.getElementById('ybTombala');
-  const label = () => { snd.textContent = YBSes.on() ? '🔔 Sesi kapat' : '🔕 Sesi aç'; };
-  snd.onclick = () => { YBSes.set(!YBSes.on()); label(); YBSes.play('start'); };
-  label();
-  // Bütün oyunlarda yılbaşı sesleri: eski bip sesleri yerine çan/zil, evre değişiminde ek efekt.
-  window.playGameSound = kind => YBSes.play(kind === 'tick' ? 'tap' : kind);
-  addEventListener('click', e => { if (e.target.closest && e.target.closest('button') && e.target !== snd) YBSes.play('tap'); }, true);
-  let phase = '';
-  setInterval(() => {
-    // Şarkı yalnızca ana menüde; oda/oyun açılınca veya sekme gizlenince susar.
-    YBSes.music(Date.now() < END && !(typeof S !== 'undefined' && S && S.phase) && !document.hidden);
-    const now = typeof S !== 'undefined' && S ? S.phase : '';
-    if (now === phase) return;
-    phase = now;
-    if (now === 'question') YBSes.play('start'); else if (now === 'reveal') YBSes.play('reveal'); else if (now === 'end') YBSes.play('champion');
-  }, 300);
   toggle.onclick = () => { off = !off; try { localStorage.setItem('yilbasiKapali', off ? '1' : ''); } catch (e) {} paint(); };
 
   let before = Date.now() < NEW_YEAR;
   function tick() {
     const left = NEW_YEAR - Date.now();
-    if (Date.now() >= END) { off = true; paint(); bar.remove(); link.remove(); clearInterval(timer); return; }
+    if (Date.now() >= END) { off = true; paint(); bar.remove(); clearInterval(timer); return; }
     // Sayaç yalnızca ana sayfada ve lobide görünür; oyun sırasında yer kaplamaz.
     const playing = Boolean(typeof S !== 'undefined' && S && S.phase && S.phase !== 'lobby' && S.phase !== 'end');
     bar.style.display = playing ? 'none' : '';
-    link.style.display = typeof S !== 'undefined' && S && S.phase ? 'none' : '';
-    // Büyük süsler oyun sırasında soruları ve düğmeleri kapatmasın.
-    document.querySelectorAll('#ybGround,.ybHang').forEach(el => { el.style.display = playing ? 'none' : ''; });
+    // Manzara oyun sırasında gizlenir.
+    const view = document.getElementById('ybScene');
+    if (view) view.style.display = playing ? 'none' : '';
     if (left > 0) {
       const s = Math.floor(left / 1000), two = n => String(n).padStart(2, '0');
       text.textContent = `🎅 2027'ye ${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;

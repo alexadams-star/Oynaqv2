@@ -23,6 +23,7 @@ const trSec = n => Number(n).toFixed(2).replace('.', ',');
 const biggerData = require('./data/bigger');
 const gozKarari = require('./data/goz-karari');
 const tabu = require('./data/tabu');
+const tombala = require('./data/tombala');
 const bots = require('./bots');
 const answerMode = require('./answer-mode');
 const battleship = require('./battleship');
@@ -408,13 +409,13 @@ const puanlama = require('./puanlama');
 const extras = require('./extras');
 const { setTimeout, clearTimeout } = require('./room-clock');
 const MIX_ALLOWED = new Set(['ibre', 'tanima', 'kimyazdi', 'uyum', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'ikiyanlis', 'bizim', 'rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
-const MIX_FORBIDDEN = new Set(['quoridor', 'quoridor4', 'codenames', 'werewolf', 'imposter', 'tabu']);
+const MIX_FORBIDDEN = new Set(['quoridor', 'quoridor4', 'codenames', 'werewolf', 'imposter', 'tabu', 'tombala']);
 const ALL_GAMES = new Set([
   'quoridor', 'quoridor4',
   'ibre', 'tanima', 'kimyazdi', 'uyum', 'duel321', 'rota', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'ikiyanlis', 'bizim',
   'tf', 'closest', 'priceguess', 'comparison', 'guessarena', 'quiz', 'liar', 'wyr', 'ml', 'emoji',
   'codenames', 'werewolf', 'imposter', 'song', 'songburst', 'film', 'pixel', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks',
-  'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'tabu', 'auction', 'celebrityage', 'careerpath', 'battleship'
+  'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'tabu', 'tombala', 'auction', 'celebrityage', 'careerpath', 'battleship'
 ]);
 
 const CULTURAL_GAMES = {
@@ -1544,7 +1545,7 @@ function startRound(r) {
 
   applyAnswerMode(r, gameId);
   if(gameId==='bigger'){clearTimeout(r.timer);r.activeSec=30;r.deadline=Date.now()+30000;r.timer=setTimeout(()=>reveal(r),30400);}
-  if(gameId==='mastermind'){clearTimeout(r.timer);r.activeSec=MM_SEC;r.deadline=Date.now()+MM_SEC*1000;r.timer=setTimeout(()=>reveal(r),MM_SEC*1000+400);}
+  else if(gameId==='mastermind'){clearTimeout(r.timer);r.activeSec=MM_SEC;r.deadline=Date.now()+MM_SEC*1000;r.timer=setTimeout(()=>reveal(r),MM_SEC*1000+400);}
   else r.timer = setTimeout(() => { if (party.has(gameId) && party.timeUp(r)) return; if (gameId === 'palavra' && r.palavra && r.palavra.phase === 'bluff') beginPalavraVote(r); else reveal(r); }, sec * 1000 + 400);
   if (party.has(gameId)) party.arm(r);
   if ((gameId === 'timefeel' && r.timefeel) || (gameId === 'needlestop' && r.needlestop)) {
@@ -1564,6 +1565,20 @@ function personGender(item) {
   return female.has(n) ? 'f' : male.has(n) ? 'm' : null;
 }
 
+// Müzik/görsel kaynağı yanıt vermezse tur "hazırlanıyor"da kalmasın: süre dolunca atlanır.
+const LOAD_LIMIT_MS = 20000;
+const FULL_SONG_MS = 30500; // Apple/Deezer önizlemesi 30 sn
+function loadGuard(r, alive, cancel) {
+  r.deadline = Date.now() + LOAD_LIMIT_MS;
+  r.timer = setTimeout(() => {
+    if (!alive() || !r.q || !r.q.loading) return;
+    cancel();
+    r.q = { t: '⚠️ Kaynak zamanında yüklenemedi; tur atlanıyor.', c: '', u: '', x: '', title: 'Kaynak bulunamadı', artist: '-', year: '-', o: [], scenes: [], sceneIndex: 0, answers: [] };
+    push(r);
+    r.timer = setTimeout(() => reveal(r), 2000);
+  }, LOAD_LIMIT_MS);
+}
+
 async function startVisualRound(r, gameId, sec, diff) {
   const round = r.round;
   const token = (r.vtoken = (r.vtoken || 0) + 1);
@@ -1571,6 +1586,7 @@ async function startVisualRound(r, gameId, sec, diff) {
   r.deadline = Date.now() + 45000;
   push(r);
   const alive = () => r.phase === 'question' && r.round === round && r.vtoken === token;
+  loadGuard(r, alive, () => r.vtoken++);
   const pools = { logo: visualGames.LOGOS, celebrity: [...visualGames.PEOPLE_TR, ...visualGames.PEOPLE_WORLD], celebritytr: visualGames.PEOPLE_TR, celebrityworld: visualGames.PEOPLE_WORLD, celebmerge: [...visualGames.PEOPLE_TR, ...visualGames.PEOPLE_WORLD], footballer: visualGames.FOOTBALLERS, clublogo: visualGames.CLUBS, flag: visualGames.FLAGS, universe: visualGames.UNIVERSE };
   const pool = gameId === 'universe' ? openPool(r, pools.universe) : pools[gameId];
   if (gameId === 'celebmerge') {
@@ -1719,6 +1735,7 @@ async function startMediaRound(r, gameId, sec, diff) {
   r.deadline = Date.now() + 60000;
   push(r);
   const alive = () => r.phase === 'question' && r.round === round && r.mtoken === token;
+  loadGuard(r, alive, () => r.mtoken++);
   const pool = (gameId === 'song' || gameId === 'songburst') ? getFilteredMusic(r, diff) : getPixelPool(r, diff);
   let q = null;
   let pinTries = gameId === 'songburst' && r.cfg.preset === 'Çağrı Ergun' && !r.pinnedSongAsked ? 2 : 0;
@@ -2121,7 +2138,7 @@ function reveal(r) {
   }
 
   push(r);
-  r.timer = setTimeout(nextAction, g === 'bagdastirici' ? 15000 : g === 'bigger' || g === 'rota' || party.has(g) ? 10000 : 6500);
+  r.timer = setTimeout(nextAction, g === 'songburst' && q.audio ? FULL_SONG_MS : g === 'bagdastirici' ? 12000 : g === 'bigger' || g === 'rota' || party.has(g) ? 8000 : 5000);
 }
 
 // ---- Açık Artırma: ürün başına teklif → sonuç → değerleme → kararı site verir ----
@@ -2235,6 +2252,7 @@ function toLobby(r) {
   r.mix = null;
   r.guessArena = null;
   r.tabu = null;
+  r.tombala = null;
   r.q = null;
   r.rev = null;
   r.teams = [];
@@ -2273,6 +2291,7 @@ function leave(r, p) {
     r.host = r.owner = nextHost.id;
   } else if (r.host === p.id) r.host = r.owner;
   if (r.game === 'tabu' && r.tabu && r.phase === 'question') { tabu.onLeave(r, p); return; }
+  if (r.game === 'tombala' && r.tombala && r.phase === 'question') { tombala.onLeave(r, p); return; }
   if (r.phase === 'question' && allDone(r)) reveal(r);
   else push(r);
 }
@@ -2350,6 +2369,7 @@ function buildView(r, p) {
     left: r.phase === 'question' ? (r.paused ? r.paused.left : Math.max(0, r.deadline - Date.now())) : 0,
     paused: Boolean(r.paused),
     awards: r.awards || {},
+    tombalaReader: r.phase === 'lobby' ? tombala.lobbyReader(r) : null,
     custom: r.phase === 'lobby' ? extras.customView(r, p) : null,
     night: r.phase === 'lobby' || r.phase === 'end' ? extras.summary(r) : null,
     karne: r.phase === 'end' ? party.karne(r) : null,
@@ -2545,6 +2565,7 @@ function buildView(r, p) {
   }
 
   if (r.game === 'tabu' && r.tabu && r.phase === 'end') base.tabu = tabu.view(r, p);
+  if (r.game === 'tombala' && r.tombala) { base.tombala = tombala.view(r, p); if (r.phase === 'question') base.q = r.q; }
   // Oyun sonu özetleri: roller, kelimeler ve son tahta herkese açılır.
   if (r.phase === 'end') {
     if (r.ww) base.wwEnd = { winner: r.ww.winner, players: [...r.players.values()].map(x => ({ id: x.id, name: x.name, av: x.av, role: x.role, alive: x.alive !== false })), history: r.ww.history.slice(-14) };
@@ -2679,19 +2700,19 @@ const srv = http.createServer((req, res) => {
       pixelCount: pixelPool.length,
     }));
   }
-  const staticFiles = { '/yilbasi-ses.js': 'text/javascript', '/yilbasi.js': 'text/javascript', '/iz.js': 'text/javascript', '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript', '/admin.js': 'text/javascript', '/party.js': 'text/javascript' };
+  const staticFiles = { '/sesler.js': 'text/javascript', '/tombala.js': 'text/javascript', '/yilbasi.js': 'text/javascript', '/iz.js': 'text/javascript', '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript', '/admin.js': 'text/javascript', '/party.js': 'text/javascript' };
   const reqPath = req.url.split('?')[0];
   if (staticFiles[reqPath]) {
     return sendFile(req, res, path.join(__dirname, reqPath.slice(1)), staticFiles[reqPath] + '; charset=utf-8');
   }
-  const page = req.url.split('?')[0] === '/quoridor.html' ? 'quoridor.html' : reqPath === '/tombala.html' ? 'tombala.html' : 'index.html';
+  const page = req.url.split('?')[0] === '/quoridor.html' ? 'quoridor.html' : 'index.html';
   return sendFile(req, res, path.join(__dirname, page), 'text/html; charset=utf-8');
 });
 
 tabu.init({ push, finish, shuffle });
+tombala.init({ push, finish });
 party.init({ push, reveal, speedBonus, givePoints });
 const io = new Server(srv, { pingInterval: 10000, pingTimeout: 8000, maxHttpBufferSize: 2e4, transports: ['websocket', 'polling'], perMessageDeflate: false });
-require('./tombala-server')(io);
 
 function setupSocket(s) {
   s.on('create', (name, avatar, cb) => {
@@ -2993,6 +3014,11 @@ function setupSocket(s) {
     if (reqGame === 'tabu' && playerCount < 4) return s.emit('toast', 'Tabu için en az 4 oyuncu (2 takım) gerekli.');
     if (reqGame === 'werewolf' && playerCount < 5) return s.emit('toast', 'Vampir Köylü için en az 5 oyuncu gerekli.');
     if (reqGame === 'imposter' && playerCount < 4) return s.emit('toast', 'Imposter için en az 4 oyuncu gerekli.');
+    if (reqGame === 'tombala') {
+      const err = tombala.start(r);
+      if (err) return s.emit('toast', err);
+      return;
+    }
     if (reqGame === 'tabu') {
       const err = tabu.startGame(r);
       if (err) return s.emit('toast', err);
@@ -3038,6 +3064,11 @@ function setupSocket(s) {
     startRound(r);
   };
   s.on('start', doStart);
+  // Nakarat turunun sonunda şarkı çalarken yönetici sıradaki tura geçebilir.
+  s.on('reveal:next', () => {
+    const [r, p] = me(s);
+    if (r && p && r.host === p.id && r.phase === 'reveal' && r.game === 'songburst' && r.timer && r.timer.fire) r.timer.fire();
+  });
 
   // Hızlı rövanş: aynı kadro ve aynı ayarlarla oyunu yeniden başlatır.
   s.on('rematch', () => {
@@ -3342,6 +3373,13 @@ function setupSocket(s) {
     const [r, p] = me(s);
     return r && r.game === 'tabu' && r.phase === 'question' && r.tabu ? [r, p] : [];
   };
+  const tm = () => { const [r, p] = me(s); return r && p ? [r, p] : []; };
+  const tmDo = fn => { const [r, p] = tm(); if (r && fn(r, p) && r.phase !== 'end') push(r); };
+  s.on('tombala:reader', id => tmDo((r, p) => tombala.setReader(r, p, typeof id === 'string' ? id : '')));
+  s.on('tombala:promise', () => tmDo((r, p) => tombala.promise(r, p)));
+  s.on('tombala:draw', seq => tmDo((r, p) => tombala.draw(r, p, seq)));
+  s.on('tombala:mark', n => tmDo((r, p) => tombala.mark(r, p, n)));
+  s.on('tombala:claim', (kind, tier) => tmDo((r, p) => tombala.claim(r, p, kind, tier)));
   s.on('tabu:begin', () => { const [r, p] = tb(); if (r) tabu.begin(r, p); });
   s.on('tabu:correct', seq => { const [r, p] = tb(); if (r) tabu.act(r, p, 'correct', seq); });
   s.on('tabu:pass', seq => { const [r, p] = tb(); if (r) tabu.act(r, p, 'pass', seq); });
@@ -3406,7 +3444,7 @@ function setupSocket(s) {
   s.on('answer', v => {
     const [r, p] = me(s);
     if (!r || r.phase !== 'question') return;
-    if (['codenames', 'werewolf', 'imposter', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'ikiyanlis', 'ansiklopedi', 'bomba', 'ikiharf', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4', 'tanima', 'kimyazdi', 'uyum', 'ibre'].includes(r.game)) return;
+    if (['codenames', 'werewolf', 'imposter', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'ikiyanlis', 'ansiklopedi', 'bomba', 'ikiharf', 'wordle', 'palavra', 'tabu', 'tombala', 'quoridor', 'quoridor4', 'tanima', 'kimyazdi', 'uyum', 'ibre'].includes(r.game)) return;
 
     if (r.game === 'duel321') {
       const guess = clean(v, 60);
@@ -3563,6 +3601,7 @@ function setupSocket(s) {
       }, 30000);
     }
     if (r.game === 'tabu' && r.tabu) { tabu.onDisconnect(r, p); push(r); return; }
+    if (r.game === 'tombala') { push(r); return; }
     if (r.phase === 'question' && allDone(r)) reveal(r);
     else push(r);
   });
