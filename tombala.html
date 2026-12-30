@@ -1,0 +1,79 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Yılbaşı Tombalası · Oynaq</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,sans-serif;color:#fff;background:radial-gradient(circle at 50% 0,#14532d,#0b1d3a 55%,#3b0a14) fixed;padding:max(12px,env(safe-area-inset-top)) 10px 30px}
+main{max-width:620px;margin:auto}h1{font-family:Georgia,serif;text-align:center;color:#fde68a;margin:6px 0 14px}a{color:#fde68a}
+.box{background:#0006;border:2px solid #fbbf2488;border-radius:18px;padding:14px;margin-bottom:12px;text-align:center}
+input,button{font:inherit;border-radius:12px;padding:12px;border:0;width:100%;margin-top:8px}
+button{background:#b91c1c;color:#fff;font-weight:800;border:2px solid #fde68a;cursor:pointer}button:disabled{opacity:.4}
+.row{display:flex;gap:8px}.p{display:flex;justify-content:space-between;align-items:center;padding:6px 2px;text-align:left}.p button{width:auto;margin:0;padding:4px 10px;font-size:13px}
+.card{background:#fef3c7;border:6px solid #b91c1c;outline:3px solid #fde68a;border-radius:14px;padding:6px;display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin:10px 0}
+.card button,.card i{aspect-ratio:3/4;margin:0;padding:0;border-radius:6px;font-size:clamp(14px,4.6vw,24px);font-weight:900}
+.card i{background:#166534}.card button{background:#fff;color:#1f2937;border:1px solid #d6b86b}
+.card button.m{background:radial-gradient(circle,#ef4444 55%,#991b1b);color:#fff}
+.ball{width:170px;height:170px;margin:8px auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fca5a5,#b91c1c 55%,#5f0f0f);box-shadow:0 12px 30px #0008}
+.ball b{width:104px;height:104px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-size:58px;animation:pop .35s}
+@keyframes pop{from{transform:scale(.3) rotate(-90deg)}}
+.board{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}.board span{padding:5px 0;border-radius:6px;background:#fff1;font-size:13px;color:#fff8}.board span.m{background:#fde68a;color:#111;font-weight:900}
+#msg{position:fixed;left:10px;right:10px;bottom:14px;margin:auto;max-width:520px;background:#111827;border:2px solid #fde68a;border-radius:14px;padding:12px;text-align:center;font-weight:800}#msg:empty{display:none}
+</style></head><body><main><h1>🎄 Yılbaşı Tombalası</h1><div id="app"></div><p style="text-align:center"><a href="/">← Oynaq ana menü</a></p></main><div id="msg" role="status"></div>
+<script src="/socket.io/socket.io.js"></script><script src="/yilbasi-ses.js"></script>
+<script>
+const $ = id => document.getElementById(id), app = $('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const token = get('tbToken') || Math.random().toString(36).slice(2) + Date.now().toString(36); set('tbToken', token);
+let S, marks = new Set(), timer, code = get('tbCode');
+const sock = io('/tombala');
+const note = t => { $('msg').textContent = t; clearTimeout(timer); timer = setTimeout(() => $('msg').textContent = '', 4000); };
+sock.on('connect', () => { if (code) sock.emit('gir', { code, token, name: get('tbName') }); else home(); });
+sock.on('hata', t => { note(t); if (!S) { code = ''; set('tbCode', ''); home(); } });
+sock.on('olay', o => { note(o.text); YBSes.play(o.fx); });
+sock.on('top', () => YBSes.play('ball'));
+sock.on('durum', d => {
+  S = d; code = d.code; set('tbCode', code);
+  const key = code + ':' + d.round;
+  if (get('tbKey') !== key) { set('tbKey', key); set('tbMarks', '[]'); }
+  marks = new Set(JSON.parse(get('tbMarks') || '[]')); draw();
+});
+function home() {
+  app.innerHTML = `<div class="box"><input id="n" maxlength="16" placeholder="Adın" value="${esc(get('tbName'))}"><button data-a="kur">Yeni oda kur</button><input id="c" maxlength="4" placeholder="Oda kodu"><button data-a="katil">Odaya katıl</button></div>`;
+}
+const cardHtml = (card, live) => `<div class="card">${card.flat().map(n => n ? `<button data-n="${n}" class="${marks.has(n) && live ? 'm' : !live && S.drawn.includes(n) ? 'm' : ''}" ${live ? '' : 'tabindex="-1"'}>${n}</button>` : '<i></i>').join('')}</div>`;
+const board = d => `<div class="board">${Array.from({ length: 90 }, (_, i) => `<span class="${d.includes(i + 1) ? 'm' : ''}">${i + 1}</span>`).join('')}</div>`;
+function draw() {
+  const me = S.players.find(x => x.id === S.me), reader = S.players.find(x => x.id === S.reader);
+  const isReader = S.me === S.reader, boss = S.me === S.host || isReader;
+  const list = `<div class="box">${[...S.players].sort((a, b) => b.score - a.score).map(x => `<div class="p"><span>${x.id === S.reader ? '📣 ' : ''}${esc(x.name)}${x.out ? ' ❌' : ''}${x.on ? '' : ' (bağlantı yok)'}</span><span>${x.score} puan ${S.me === S.host && S.phase !== 'play' && x.id !== S.reader ? `<button data-r="${x.id}">Okuyucu yap</button>` : ''}</span></div>`).join('')}</div>`;
+  let h = `<div class="box">Oda kodu: <b style="font-size:26px;letter-spacing:4px">${S.code}</b><br>Okuyucu: <b>${esc(reader.name)}</b> ${S.oath ? '· 🤝 söz verdi' : ''}</div>`;
+  if (S.phase !== 'play') {
+    if (S.phase === 'end') {
+      const w = S.players.find(x => x.id === S.winner);
+      h += `<div class="box"><h2>${w ? `🏆 ${esc(w.name)} tombala yaptı!` : 'Herkes yandı, kazanan yok.'}</h2>${S.winCard ? cardHtml(S.winCard, false) : ''}<p>Çekilen sayılar (okuyucu doğru okudu mu?)</p>${board(S.drawn)}</div>`;
+    }
+    h += `<div class="box">${isReader && !S.oath ? '<p>“Çıkan her sayıyı doğru ve eksiksiz okuyacağıma, hile yapmayacağıma söz veriyorum.”</p><button data-a="yemin">🤝 Söz veriyorum</button>' : ''}${boss ? `<button data-a="basla" ${S.oath && S.players.length > 1 ? '' : 'disabled'}>${S.round ? 'Yeni el başlat' : 'Oyunu başlat'}</button>` : '<p>Okuyucunun söz vermesi ve oyunun başlaması bekleniyor.</p>'}</div>`;
+  } else if (isReader) {
+    const last = S.drawn[S.drawn.length - 1];
+    h += `<div class="box"><p>Yalnızca sen görüyorsun. Yüksek sesle oku!</p><div class="ball"><b>${last || '?'}</b></div><button data-a="cek" ${S.count < 90 ? '' : 'disabled'}>🎱 Yeni sayı çek (${S.count}/90)</button></div><div class="box">${board(S.drawn)}</div>`;
+  } else if (S.card) {
+    h += `<div class="box">${me.out ? '<h2>❌ Erken tombala dedin, bu eli kaybettin.</h2>' : 'Okuyucuyu dinle, duyduğun sayıya dokun.'}${cardHtml(S.card, true)}<div class="row"><button data-t="c1" ${me.out || S.awards.c1 ? 'disabled' : ''}>1. Çinko</button><button data-t="c2" ${me.out || S.awards.c2 ? 'disabled' : ''}>2. Çinko</button></div><button data-t="tombala" style="font-size:22px" ${me.out ? 'disabled' : ''}>🎁 TOMBALA!</button><small>Sayıları okunmadan Tombala dersen direkt kaybedersin. Yanlış çinko -5 puan.</small></div>`;
+  } else h += '<div class="box">Bu el başlamış. Sıradaki elde kartın gelecek.</div>';
+  app.innerHTML = h + list;
+}
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.a === 'kur' || d.a === 'katil') {
+    const name = $('n').value.trim(), c = d.a === 'katil' ? $('c').value.trim() : '';
+    if (!name) return note('Önce adını yaz.');
+    if (d.a === 'katil' && !c) return note('Oda kodunu yaz.');
+    set('tbName', name); YBSes.play('start'); sock.emit('gir', { name, code: c, token });
+  } else if (d.a) sock.emit(d.a);
+  else if (d.r) sock.emit('okuyucu', Number(d.r));
+  else if (d.t) sock.emit('iddia', { tur: d.t, marks: [...marks] });
+  else if (d.n && S.phase === 'play') {
+    const n = Number(d.n); marks.has(n) ? marks.delete(n) : marks.add(n);
+    b.classList.toggle('m'); set('tbMarks', JSON.stringify([...marks])); YBSes.play('mark');
+  }
+});
+</script></body></html>

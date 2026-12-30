@@ -2678,18 +2678,19 @@ const srv = http.createServer((req, res) => {
       pixelCount: pixelPool.length,
     }));
   }
-  const staticFiles = { '/yilbasi.js': 'text/javascript', '/iz.js': 'text/javascript', '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript', '/admin.js': 'text/javascript', '/party.js': 'text/javascript' };
+  const staticFiles = { '/yilbasi-ses.js': 'text/javascript', '/yilbasi.js': 'text/javascript', '/iz.js': 'text/javascript', '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript', '/admin.js': 'text/javascript', '/party.js': 'text/javascript' };
   const reqPath = req.url.split('?')[0];
   if (staticFiles[reqPath]) {
     return sendFile(req, res, path.join(__dirname, reqPath.slice(1)), staticFiles[reqPath] + '; charset=utf-8');
   }
-  const page = req.url.split('?')[0] === '/quoridor.html' ? 'quoridor.html' : 'index.html';
+  const page = req.url.split('?')[0] === '/quoridor.html' ? 'quoridor.html' : reqPath === '/tombala.html' ? 'tombala.html' : 'index.html';
   return sendFile(req, res, path.join(__dirname, page), 'text/html; charset=utf-8');
 });
 
 tabu.init({ push, finish, shuffle });
 party.init({ push, reveal, speedBonus, givePoints });
 const io = new Server(srv, { pingInterval: 10000, pingTimeout: 8000, maxHttpBufferSize: 2e4, transports: ['websocket', 'polling'], perMessageDeflate: false });
+require('./tombala-server')(io);
 
 function setupSocket(s) {
   s.on('create', (name, avatar, cb) => {
