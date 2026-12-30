@@ -29,6 +29,9 @@
 .pg-stmt.lie{background:#b91c1c}.pg-stmt.true{background:#15803d}.pg-stmt.picked{outline:3px solid #fbbf24}
 .tn-q{text-align:center}.tn-answer{font-size:24px;font-weight:900;text-align:center;margin:12px 0;overflow-wrap:anywhere}
 .tn-opt{text-align:left}.tn-opt small{display:block;opacity:.8;font-size:12.5px}.tn-opt.picked{outline:3px solid #fbbf24}.tn-opt.real{background:#15803d}
+#ibDial{display:block;width:100%;max-width:440px;margin:6px auto;touch-action:none}
+.ib-ends{display:flex;justify-content:space-between;gap:10px;font-weight:900}.ib-ends span{background:#0005;border-radius:10px;padding:6px 10px;max-width:48%}
+.ib-range{width:100%;margin:10px 0}
 #tnSnow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9000}
 #tnSnow i{position:absolute;top:-24px;font-style:normal;color:#fff;opacity:.45;animation:tnFall linear infinite}
 @keyframes tnFall{to{transform:translate(30px,108vh) rotate(360deg)}}
@@ -225,13 +228,56 @@
     return `<div class="card pop"><p class="mu">${g.index}/${g.total} · ${esc(g.t)}</p><p class="tn-answer">“${esc(g.text)}”</p>${body}</div>`;
   }
 
-  window.PARTY_GAMES = ['tanima', 'kimyazdi', 'uyum', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru'];
+  /* ---------- İbre Nerede? ---------- */
+  let needle = 50, hint = '';
+  const xy = (v, radius) => { const a = Math.PI * (1 - v / 100); return [(160 + radius * Math.cos(a)).toFixed(1), (165 - radius * Math.sin(a)).toFixed(1)]; };
+  const wedge = (from, to, color) => { const a = xy(Math.max(0, from), 140), b = xy(Math.min(100, to), 140); return `<path d="M160 165 L${a} A140 140 0 0 1 ${b} Z" fill="${color}"/>`; };
+  const hand = (v, color, width, id) => { const e = xy(v, 128); return `<line ${id ? `id="${id}"` : ''} x1="160" y1="165" x2="${e[0]}" y2="${e[1]}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`; };
+  function dial(g, canMove) {
+    const t = g.target;
+    const zones = t === null ? '' : wedge(t - 18, t + 18, '#38bdf8') + wedge(t - 10, t + 10, '#22c55e') + wedge(t - 4, t + 4, '#fbbf24');
+    const marks = (g.marks || []).map((m, i) => { const at = xy(m.v, 152 - (i % 2) * 34); return hand(m.v, '#f472b6', 2) + `<text x="${at[0]}" y="${at[1]}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">${esc(m.n)}</text>`; }).join('');
+    const own = canMove ? hand(needle, '#f43f5e', 6, 'ibHand') : g.mine !== null && !g.marks ? hand(g.mine, '#f43f5e', 6) : '';
+    return `<svg id="ibDial" viewBox="0 0 320 182" ${canMove ? 'onpointerdown="ibPoint(event)" onpointermove="ibPoint(event)"' : ''}>
+      <path d="M12 165 A148 148 0 0 1 308 165 Z" fill="#2b2354" stroke="#a78bfa" stroke-width="3"/>${zones}${marks}${own}<circle cx="160" cy="165" r="13" fill="#fbbf24"/></svg>
+      <div class="ib-ends"><span>← ${esc(g.left)}</span><span>${esc(g.right)} →</span></div>`;
+  }
+  window.ibMove = v => {
+    needle = Math.max(0, Math.min(100, Math.round(+v)));
+    const line = document.getElementById('ibHand'), range = document.getElementById('ibRange'), e = xy(needle, 128);
+    if (line) { line.setAttribute('x2', e[0]); line.setAttribute('y2', e[1]); }
+    if (range) range.value = needle;
+  };
+  window.ibPoint = e => {
+    if (e.type === 'pointermove' && !e.buttons) return;
+    const box = e.currentTarget.getBoundingClientRect(), k = 320 / box.width;
+    const x = (e.clientX - box.left) * k - 160, y = 165 - (e.clientY - box.top) * k;
+    ibMove(100 * (1 - Math.atan2(Math.max(0, y), x) / Math.PI));
+  };
+  window.ibText = el => { hint = el.value; };
+  window.ibSend = () => sock.emit('ib:clue', hint);
+  window.ibConfirm = () => sock.emit('ib:guess', needle);
+  function dialGame(s, g) {
+    const giver = g.giver || {}, done = g.step === 'reveal', me = giver.me;
+    const canMove = g.step === 'guess' && !me && g.mine === null;
+    const who = `<p class="mu">🎙️ Anlatıcı: ${esc(giver.av)} ${esc(giver.n)}${me ? ' (sen)' : ''}</p>`;
+    const clue = g.clue ? `<p class="tn-answer">“${esc(g.clue)}”</p>` : `<p class="tn-answer mu">${me ? 'İpucunu yaz' : esc(giver.n) + ' ipucu düşünüyor…'}</p>`;
+    let under = '';
+    if (g.step === 'clue' && me) under = `<p class="mu">Sarı bölge senin hedefin. Ölçekte tam oraya denk gelen bir örnek yaz. Sayı kullanmak yasak.</p>
+      <input id="ib${s.round}" autocomplete="off" maxlength="60" placeholder="Örn. bir eşya, olay, kişi tipi…" value="${esc(hint)}" oninput="ibText(this)"><button type="button" class="o" onclick="ibSend()">İPUCUNU GÖNDER</button>`;
+    else if (canMove) under = `<input id="ibRange" class="ib-range" type="range" min="0" max="100" value="${needle}" aria-label="İbreyi ayarla" oninput="ibMove(this.value)"><button type="button" class="o" onclick="ibConfirm()">BURASI! ✔</button>`;
+    else if (g.step === 'guess') under = `<p class="mu">${me ? 'Tahminler geliyor. Belli etme!' : '✅ Tahminin alındı.'} · ${g.count} tahmin</p>`;
+    return `<div class="card pop pg-stack">${who}${clue}${dial(g, canMove)}${under}</div>${done ? rows(s) : ''}`;
+  }
+
+  window.PARTY_GAMES = ['ibre', 'tanima', 'kimyazdi', 'uyum', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru'];
   window.playParty = s => {
-    const g = s.party, title = { tanima: 'Beni Ne Kadar Tanıyorsun?', kimyazdi: 'Kim Yazdı?', uyum: 'İkili Uyum', ansiklopedi: 'Sahte Ansiklopedi', bomba: 'Kelime Bombası', ikiharf: 'İki Harf Bir Ünlü', isimsehir: 'İsim Şehir', haritabul: 'Haritada Bul', ikidogru: 'İki Doğru Bir Yalan' }[s.game];
+    const g = s.party, title = { ibre: 'İbre Nerede?', tanima: 'Beni Ne Kadar Tanıyorsun?', kimyazdi: 'Kim Yazdı?', uyum: 'İkili Uyum', ansiklopedi: 'Sahte Ansiklopedi', bomba: 'Kelime Bombası', ikiharf: 'İki Harf Bir Ünlü', isimsehir: 'İsim Şehir', haritabul: 'Haritada Bul', ikidogru: 'İki Doğru Bir Yalan' }[s.game];
     const head = s.game === 'bomba' ? `${mixBanner(s)}<div class="mu">Tur ${s.round}/${s.cfg.rounds || '∞'} · ${title}</div>` : specialHeader(s, title);
     if (!g) return `${head}<div class="card msg">⏳ Hazırlanıyor…</div>`;
     const key = `${s.code}:${s.round}:${s.game}:${g.name || g.letter || ''}`;
-    if (key !== roundKey) { roundKey = key; draft = []; texts = ['', '', '']; fake = ''; view = null; pending = null; drag = null; note = ''; }
+    if (key !== roundKey) { roundKey = key; draft = []; texts = ['', '', '']; fake = ''; view = null; pending = null; drag = null; note = ''; needle = 50; hint = ''; }
+    if (g.game === 'ibre') return head + dialGame(s, g);
     if (COZY.includes(s.game)) snow();
     if (g.game === 'tanima' || g.game === 'uyum') return head + pickGame(s, g);
     if (g.game === 'kimyazdi') return head + authorGame(s, g);

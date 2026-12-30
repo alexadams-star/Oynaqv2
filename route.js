@@ -92,7 +92,7 @@
       : out ? '<div class="card msg">Tahmin hakkın bitti. Diğerleri bekleniyor.</div>'
         : `<div class="rt-row"><input id="rtInp" autocomplete="off" autocapitalize="words" maxlength="40" placeholder="${tr ? 'Bir il yaz…' : 'Bir ülke yaz…'}" value="${esc(draft)}" oninput="rtType(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();rtSend()}"><button type="button" onclick="rtSend()">Tahmin (${used + 1}/${g.max})</button></div>
            <div class="rt-sug" id="rtSug">${suggestions(g.map, draft)}</div>
-           ${g.hint ? '' : `<button type="button" class="x" onclick="rtHint()">${tr ? 'İl' : 'Ülke'} sınırlarını göster (−60 puan)</button>`}`;
+           ${g.hint ? '' : `<button type="button" class="x" onclick="rtHint()">${tr ? 'İl' : 'Ülke'} sınırlarını göster (puanını düşürür)</button>`}`;
     const result = !rev ? '' : `<div class="card"><b>Örnek en kısa rota:</b><div>${g.path.map(id => esc(m[id].n)).join(' → ')}</div></div><div class="card">${((s.rev && s.rev.rows) || []).map(x => `<div class="pl"><b>${esc(x.n)}</b><span>${esc(x.v)}</span><b>+${x.pts}</b></div>`).join('')}</div>`;
     return `${head}<div class="card pop"><div class="rt-title"><b class="rt-a">${esc(m[g.start].n)}</b> ile <b class="rt-b">${esc(m[g.end].n)}</b> arasını bağla</div>
       <p class="mu">${tr ? 'Türkiye illeri' : 'Dünya ülkeleri'} · en az ${g.need} ${tr ? 'il' : 'ülke'} gerekli · ${g.solvedCount}/${s.players.length} kişi tamamladı</p>

@@ -238,7 +238,7 @@
         <span class="ar-rank">${rank}</span><span class="av">${row.av || '🙂'}</span>
         <div class="ar-who"><b style="color:${row.c || 'inherit'}">${esc(row.n)}</b>
           <small>${miss ? 'Cevap vermedi' : `Tahmin <u>${esc(unitText(row.v, row.unit))}</u> · Hata ${esc(unitText(row.diff, row.unit))}`}</small>
-          ${miss ? '' : `<div class="ar-meter"><i style="width:${clamp((row.pts || 0) / 5, 0, 100)}%;background:linear-gradient(90deg,${c},#34d399)"></i></div>`}</div>
+          ${miss ? '' : `<div class="ar-meter"><i style="width:${clamp(row.pts || 0, 0, 100)}%;background:linear-gradient(90deg,${c},#34d399)"></i></div>`}</div>
         <strong class="ar-pts">+${row.pts || 0}</strong></div>`;
     }).join('')}</div>`;
   }

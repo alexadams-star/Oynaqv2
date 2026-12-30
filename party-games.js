@@ -6,8 +6,8 @@ const { setTimeout, clearTimeout } = require('./room-clock');
 const maps = require('./data/route-maps.json');
 const extra = require('./data/map-extra.json');
 
-const IDS = ['isimsehir', 'haritabul', 'ikidogru', 'bomba', 'ikiharf', 'ansiklopedi', 'tanima', 'kimyazdi', 'uyum'];
-const SEC = { isimsehir: 120, haritabul: 30, ikidogru: 90, bomba: 15, ikiharf: 60, ansiklopedi: 60, tanima: 30, kimyazdi: 60, uyum: 30 };
+const IDS = ['isimsehir', 'haritabul', 'ikidogru', 'bomba', 'ikiharf', 'ansiklopedi', 'tanima', 'kimyazdi', 'uyum', 'ibre'];
+const SEC = { isimsehir: 120, haritabul: 30, ikidogru: 90, bomba: 15, ikiharf: 60, ansiklopedi: 60, tanima: 30, kimyazdi: 60, uyum: 30, ibre: 60 };
 const MAP_CATS = { 'Türkiye İlleri': 'tr', 'Dünya Ülkeleri': 'world' };
 let ctx;
 const init = c => { ctx = c; };
@@ -127,7 +127,7 @@ function initials(s, w) {
 }
 
 /* ---------------- Kelime Bombası ---------------- */
-const SYLLABLES = ['ka', 'la', 'ma', 'ta', 'ra', 'sa', 'ar', 'an', 'al', 'at', 'en', 'er', 'el', 'et', 'in', 'il', 'ir', 'li', 'le', 'de', 'ne', 'me', 're', 'se', 'te', 'ya', 'ay', 'ak', 'ek', 'ik', 'ok', 'or', 'on', 'ol', 'ur', 'un', 'ba', 'da', 'na', 'ki', 'ko', 'ku', 'ha', 'az', 'iz', 'ri', 'si', 'ti', 'çi', 'şa'];
+const SYLLABLES = ['ka', 'la', 'ma', 'ta', 'ra', 'sa', 'ar', 'an', 'al', 'at', 'en', 'er', 'el', 'et', 'in', 'il', 'ir', 'li', 'le', 'de', 'ne', 'me', 're', 'se', 'te', 'ya', 'ay', 'ak', 'ek', 'ik', 'ok', 'or', 'on', 'ol', 'ur', 'un', 'ba', 'da', 'na', 'ki', 'ko', 'ku', 'ha', 'az', 'iz', 'ri', 'si', 'ti', 'çi', 'şa', 'ca', 'ge', 'mi', 'su', 'ku', 'za', 'be', 'ne'].filter((x, i, all) => all.indexOf(x) === i);
 const LIVES = 2;
 const alive = r => r.party.order.filter(id => r.players.has(id) && r.party.lives.get(id) > 0);
 const over = r => alive(r).length < Math.min(2, r.party.order.length);
@@ -188,7 +188,15 @@ anız|Ekin biçildikten sonra tarlada kalan köklü sap
 gammaz|Birinin yaptığını başkasına yetiştiren, ispiyoncu
 dibek|İçinde bir şeyler dövülen büyük taş veya ağaç havan
 peşkir|Sofrada veya el silmede kullanılan bez, havlu
-ibrişim|Kalınca bükülmüş ipek iplik`.split('\n').map(x => x.split('|'));
+ibrişim|Kalınca bükülmüş ipek iplik
+rayiha|Güzel koku
+tevazu|Alçak gönüllülük
+lakayt|İlgisiz, umursamaz
+serencam|Başa gelen olaylar, macera
+pür telaş|Büyük bir telaş içinde
+müphem|Belirsiz
+yeknesak|Tekdüze
+payidar|Kalıcı, sürekli`.split('\n').map(x => x.split('|'));
 function startGuessing(r) {
   const s = r.party, list = [{ t: s.real, real: true, by: [] }];
   for (const [pid, text] of s.fakes) {
@@ -202,9 +210,9 @@ function startGuessing(r) {
 /* ---------------- Tanıma oyunları ---------------- */
 // Beni Ne Kadar Tanıyorsun · Kim Yazdı · İkili Uyum. "Karne" turlar boyunca r.karne içinde birikir.
 const bank = list => list.map(x => x.split('|'));
-const TANIMA = bank(["Issız adaya düşsem yanıma alacağım ilk şey?|Telefonum (çekmese de)|Bir yastık|Koca bir kavanoz çikolata|Beni kurtaracak biri", "Bir günlüğüne görünmez olsam ne yaparım?|Dedikodu dinlerim|Bedavaya uçağa binerim|Birilerini korkuturum|Uyurum, kimse bulamaz", "Zombi istilasında rolüm ne olur?|Plan yapan lider|İlk ısırılan|Erzak istifleyen|Zombiyle arkadaş olmaya çalışan", "Piyangodan büyük ikramiye çıksa ilk işim?|İşi/okulu bırakmak|Ev almak|Dünya turu|Kimseye söylememek", "Gece 3'te uyanıksam büyük ihtimalle...|Video izliyorum|Eski anıları düşünüyorum|Buzdolabının önündeyim|Aslında hiç uyanık olmam", "Hayatımın filmi çekilse türü ne olur?|Komedi|Dram|Macera|Belgesel: hiçbir şey olmuyor", "Bir süper gücüm olacaksa hangisini seçerim?|Zihin okumak|Işınlanmak|Zamanı durdurmak|Hiç yorulmamak", "Arkadaş grubunda en çok hangi rolü oynarım?|Organizatör|Güldüren|Dert dinleyen|Son dakika iptal eden", "Telefonum %1'ken son yaptığım şey?|Mesaj atmak|Şarj aleti aramak|Video izlemeye devam etmek|Panik", "Bir restoranda sipariş verirken...|Hep aynısını söylerim|Menüyü yarım saat incelerim|Yanımdakinin aynısını isterim|En garip şeyi denerim", "Zamanda yolculuk yapsam nereye giderim?|Çocukluğuma|100 yıl sonrasına|Eski Mısır'a|Geçen haftaya, bir lafı geri almaya", "Sinirlenince ne yaparım?|Susarım|Uzun uzun anlatırım|Bir şeyler yerim|İçimde mahkeme kurarım", "Bir hayvan olarak dünyaya gelsem?|Ev kedisi|Kartal|Yunus|Panda", "Sabah alarmı çalınca?|Hemen kalkarım|5 kez ertelerim|Kapatıp uyurum|Alarmdan önce uyanırım", "En çok neye para harcarım?|Yemek|Giyim|Teknoloji|Ne olduğunu ben de bilmiyorum", "Sahneye çıkmak zorunda kalsam?|Şarkı söylerim|Stand-up yaparım|Dans ederim|Arka kapıdan kaçarım", "Beni en kolay ne mutlu eder?|Güzel bir yemek|İptal olan bir plan|Sürpriz bir mesaj|Para", "Korku filminde ilk hatam ne olur?|Bodruma inmek|Kim var orada demek|Gruptan ayrılmak|Filmde uyuyakalmak", "Bir haftalığına bir şeyi bırakmam gerekse en zoru?|Telefon|Tatlı|Kahve ya da çay|Konuşmak", "Tatil anlayışım?|Deniz kenarında yatmak|Müze müze gezmek|Doğada kamp|Evden çıkmamak", "Gizli yeteneğim olsa ne çıkar?|Yemek yapmak|Taklit|Her yerde uyumak|Bahane üretmek", "Bir mesajı görünce genelde?|Anında cevaplarım|İçimden cevaplayıp unuturum|Saatler sonra dönerim|Sesli mesaj atarım", "Ünlü olsam ne ile ünlü olurum?|Müzik|Komik bir video|Bilimsel bir buluş|Büyük bir skandal", "Kaybolursam ne yaparım?|Haritaya bakarım|Birine sorarım|Emin adımlarla yanlış yöne yürürüm|Olduğum yerde beklerim", "Yeni yılda tutmayacağım ilk karar hangisi?|Spora başlamak|Erken yatmak|Para biriktirmek|Telefonu azaltmak"]);
-const UYUM = bank(["Hangisi daha dayanılmaz?|Yavaş internet|Yavaş yürüyen biri|Sesli çiğneyen biri|Spoiler veren biri", "İdeal cumartesi?|Kalabalık bir buluşma|Evde dizi maratonu|Yollara düşmek|Öğlene kadar uyku", "Pizzaya ananas?|Harika olur|Asla|Aç kalırsam yerim|Önce tadına bakarım", "Bir evde yaşayacak olsak nerede?|Deniz kıyısı|Dağ evi|Şehrin göbeği|Sakin bir köy", "Arkadaşın gece 4'te ararsa?|Hemen açarım|Sabah dönerim|Açar, sövüp dinlerim|Telefonum zaten sessizde", "Hangi güç daha iyi?|Uçmak|Görünmezlik|Zihin okumak|Geçmişi değiştirmek", "Yolculukta en önemli şey?|Cam kenarı|Güzel müzik|Atıştırmalık|Uyuyabilmek", "Para mı, zaman mı?|Para|Zaman|İkisi yoksa uyku|Parayla zaman alırım", "Kavgadan sonra ilk adım?|Hemen ben atarım|Karşıdan beklerim|Komik bir şey yollarım|Hiç olmamış gibi davranırım", "Hangisinden vazgeçemezsin?|Müzik|Film ve dizi|Oyun|Sosyal medya", "Buluşmaya ne zaman varırsın?|Erken|Tam vaktinde|10 dakika geç|Evden yeni çıkarken yoldayım derim", "Kışın en güzel şeyi?|Kar|Sıcak içecek|Battaniye|Bitmesi", "Hangi iş daha çekilmez?|Bulaşık|Ütü|Yemek yapmak|Oda toplamak", "Sürpriz parti?|Bayılırım|Utanırım|Önceden sezerim|Kapıdan geri dönerim", "Uzaya tek yön bilet verseler?|Giderim|Asla|Arkadaşlarım gelirse|Wi-Fi varsa", "Kahvaltının yıldızı?|Menemen|Sucuklu yumurta|Bal kaymak|Kahvaltı yapmam", "Fotoğraf çekilirken?|Poz veririm|Kaçarım|Komik surat yaparım|Fotoğrafı ben çekerim", "Bir sır öğrenince?|Mezara götürürüm|Bir kişiye söylerim|Belli etmeden ima ederim|Unuturum", "Hangisi daha korkunç?|Sahnede konuşmak|Böcek|Telefonu kaybetmek|Yanlış kişiye mesaj atmak", "Mutlu son mu, gerçekçi son mu?|Mutlu son|Gerçekçi son|Ters köşe|Devam filmi"]);
-const YAZ = ["Gizlice yaptığın ama kimsenin bilmediği bir alışkanlık?", "Kendine bir unvan verecek olsan ne olurdu?", "Hayatında en son neye gereksiz yere sinirlendin?", "Müze açsan içinde ne sergilerdin?", "Çocukken inandığın en saçma şey?", "Bir reklamda oynasan neyin reklamı olurdu?", "Sana bir ada verseler adını ne koyardın?", "Dünyadan tek bir şeyi silebilsen neyi silerdin?", "Hayatının şu anki bölümüne bir film adı ver.", "En son neyi googleladın? (dürüst ol)", "Bir günlüğüne ülkeyi yönetsen çıkaracağın ilk yasa?", "Kimsenin anlamadığı ama sana göre çok lezzetli bir karışım?", "Uzaylılara insanlığı tek cümleyle nasıl anlatırdın?", "En utanç verici küçük anın?", "Bir dükkân açsan ne satardın, adı ne olurdu?", "Görünmez bir arkadaşın olsa adı ne olurdu?", "Yastığının altında bir dilek kâğıdı olsa üstünde ne yazardı?", "En gereksiz yeteneğin?", "Gelecekteki sana iki kelimelik uyarın?", "Bir şarkı seni anlatsa adı ne olurdu?"];
+const TANIMA = bank(["Issız adaya düşsem yanıma alacağım ilk şey?|Telefonum (çekmese de)|Bir yastık|Koca bir kavanoz çikolata|Beni kurtaracak biri", "Bir günlüğüne görünmez olsam ne yaparım?|Dedikodu dinlerim|Bedavaya uçağa binerim|Birilerini korkuturum|Uyurum, kimse bulamaz", "Zombi istilasında rolüm ne olur?|Plan yapan lider|İlk ısırılan|Erzak istifleyen|Zombiyle arkadaş olmaya çalışan", "Piyangodan büyük ikramiye çıksa ilk işim?|İşi/okulu bırakmak|Ev almak|Dünya turu|Kimseye söylememek", "Gece 3'te uyanıksam büyük ihtimalle...|Video izliyorum|Eski anıları düşünüyorum|Buzdolabının önündeyim|Aslında hiç uyanık olmam", "Hayatımın filmi çekilse türü ne olur?|Komedi|Dram|Macera|Belgesel: hiçbir şey olmuyor", "Bir süper gücüm olacaksa hangisini seçerim?|Zihin okumak|Işınlanmak|Zamanı durdurmak|Hiç yorulmamak", "Arkadaş grubunda en çok hangi rolü oynarım?|Organizatör|Güldüren|Dert dinleyen|Son dakika iptal eden", "Telefonum %1'ken son yaptığım şey?|Mesaj atmak|Şarj aleti aramak|Video izlemeye devam etmek|Panik", "Bir restoranda sipariş verirken...|Hep aynısını söylerim|Menüyü yarım saat incelerim|Yanımdakinin aynısını isterim|En garip şeyi denerim", "Zamanda yolculuk yapsam nereye giderim?|Çocukluğuma|100 yıl sonrasına|Eski Mısır'a|Geçen haftaya, bir lafı geri almaya", "Sinirlenince ne yaparım?|Susarım|Uzun uzun anlatırım|Bir şeyler yerim|İçimde mahkeme kurarım", "Bir hayvan olarak dünyaya gelsem?|Ev kedisi|Kartal|Yunus|Panda", "Sabah alarmı çalınca?|Hemen kalkarım|5 kez ertelerim|Kapatıp uyurum|Alarmdan önce uyanırım", "En çok neye para harcarım?|Yemek|Giyim|Teknoloji|Ne olduğunu ben de bilmiyorum", "Sahneye çıkmak zorunda kalsam?|Şarkı söylerim|Stand-up yaparım|Dans ederim|Arka kapıdan kaçarım", "Beni en kolay ne mutlu eder?|Güzel bir yemek|İptal olan bir plan|Sürpriz bir mesaj|Para", "Korku filminde ilk hatam ne olur?|Bodruma inmek|Kim var orada demek|Gruptan ayrılmak|Filmde uyuyakalmak", "Bir haftalığına bir şeyi bırakmam gerekse en zoru?|Telefon|Tatlı|Kahve ya da çay|Konuşmak", "Tatil anlayışım?|Deniz kenarında yatmak|Müze müze gezmek|Doğada kamp|Evden çıkmamak", "Gizli yeteneğim olsa ne çıkar?|Yemek yapmak|Taklit|Her yerde uyumak|Bahane üretmek", "Bir mesajı görünce genelde?|Anında cevaplarım|İçimden cevaplayıp unuturum|Saatler sonra dönerim|Sesli mesaj atarım", "Ünlü olsam ne ile ünlü olurum?|Müzik|Komik bir video|Bilimsel bir buluş|Büyük bir skandal", "Kaybolursam ne yaparım?|Haritaya bakarım|Birine sorarım|Emin adımlarla yanlış yöne yürürüm|Olduğum yerde beklerim", "Yeni yılda tutmayacağım ilk karar hangisi?|Spora başlamak|Erken yatmak|Para biriktirmek|Telefonu azaltmak", "Arkadaş grubundan gizlice en çok neye sinir olurum?|Geç kalınmasına|Mesajıma cevap verilmemesine|Planın son anda değişmesine|Yemeğimden otlanılmasına", "Bir tartışmada haksız olduğumu fark edersem?|Hemen özür dilerim|Konuyu ustaca değiştiririm|Daha yüksek sesle devam ederim|Haklıymışım gibi uzlaşırım", "Kimse bakmazken en büyük ihtimalle ne yaparım?|Kendi kendime konuşurum|Aynada prova yaparım|Dans ederim|Tencereden yemek yerim", "Markete tek bir şey almaya girince?|Sadece onu alır çıkarım|Üç poşetle çıkarım|Onu unutup başka şeyler alırım|Reyonlarda kaybolurum", "Sevmediğim bir hediye gelince yüzüm ne der?|Harika rol yaparım|Gözlerim beni ele verir|Dürüstçe söylerim|Fazla abartıp yakalanırım", "Uçakta yanımdaki sohbet açarsa?|Tüm hayatımı anlatırım|Kulaklığı takarım|Kibarca dinleyip acı çekerim|Uyuyor numarası yaparım", "Birine kırıldığımda genelde?|Açıkça söylerim|Soğuk davranıp anlamasını beklerim|Unutmuş gibi yapıp arşivlerim|Üçüncü bir kişiye anlatırım", "En büyük zayıf noktam?|Yemek teklifi|Güzel bir iltifat|İndirim|“Sen yapamazsın” denmesi", "Hapse düşsem sebebi ne olurdu?|Dilimi tutamamak|Yanlış arkadaşa güvenmek|Trafikte sinirlenmek|Tamamen yanlış anlaşılma", "Grup fotoğrafında ilk neye bakarım?|Kendime|Kim kimin yanında duruyor|Arkadaki komik detaya|Yemeklere", "Kimseye itiraf etmediğim korkum hangisine yakın?|Unutulmak|Başarısız olmak|Yalnız kalmak|Rezil olmak", "Borç verdiğim para geri gelmezse?|Açıkça isterim|İma ede ede beklerim|İçime atıp unutmam|Gerçekten unuturum", "Bir şeyi bilmiyorsam ne yaparım?|Bilmiyorum derim|Sallarım|Gizlice internetten bakarım|Kafa sallayıp geçiştiririm", "Cenazede ya da sessiz bir ortamda gülme krizi gelirse?|Dudağımı ısırırım|Ortamdan kaçarım|Öksürük numarası yaparım|Bana hiç gelmez", "Ayrılık sonrası ilk hafta?|Spora ve yeni hayata başlarım|Şarkılarla yas tutarım|Arkadaşlara aynı hikâyeyi 40 kez anlatırım|Hiçbir şey olmamış gibi davranırım", "Hangisini duymak beni en çok bozar?|Çok değişmişsin|Sen komik değilsin|Sana güvenemiyorum|Tıpkı annen ya da baban gibisin", "Patron ya da hoca haksız yere kızarsa?|Anında cevap veririm|Susup gece kavgayı kafamda kazanırım|Gözlerim dolar|Gülümseyip geçerim", "Bir günlüğüne karşı cins olsam ilk işim?|Aynaya uzun uzun bakmak|Kıyafet denemek|Sokakta nasıl davranıldığını test etmek|Evde oturup geçmesini beklemek", "Telefonumda silinmesini en çok istemediğim şey?|Fotoğraflar|Mesaj geçmişi|Notlar|Oyun ilerlemem", "Arkadaşım kötü bir saç kestirmişse?|Doğruyu söylerim|Yakışmış derim|“Uzar” derim|Konuyu hiç açmam", "Gerçekte hangisine daha yakınım?|Dışım sakin içim panik|Dışım sert içim pamuk|Dışım neşeli içim yorgun|İçim dışım bir", "Issız bir yolda arabam bozulsa?|Kaputu açıp bakarım (anlamam)|Hemen birini ararım|Yürümeye başlarım|Ağlamakla gülmek arası beklerim", "Kazandığım parayı ilk kime söylerim?|Ailem|En yakın arkadaşım|Sevgilim ya da eşim|Hiç kimse", "Bir günlük tutsam en çok ne yazardı?|Şikâyetler|Hayaller|Yediklerim|İki gün sonra bomboş kalırdı", "Yılbaşı gecesi 00.01'de ne yapıyor olurum?|Herkese mesaj atıyorum|Dilek tutuyorum|Yemeğe devam ediyorum|Çoktan uyudum", "Beni en hızlı ne uykudan kaldırır?|Yemek kokusu|Telefon bildirimi|Alarm|Hiçbir şey", "Kendi düğünümde ilk ne yaparım?|Ağlarım|Piste koşarım|Yemeğe saldırırım|Kaçmayı düşünürüm", "Bir arkadaşım beni ekerse?|Trip atarım|İçten içe sevinirim|Başka plan yaparım|Sebebini sorgularım"]);
+const UYUM = bank(["Hangisi daha dayanılmaz?|Yavaş internet|Yavaş yürüyen biri|Sesli çiğneyen biri|Spoiler veren biri", "İdeal cumartesi?|Kalabalık bir buluşma|Evde dizi maratonu|Yollara düşmek|Öğlene kadar uyku", "Pizzaya ananas?|Harika olur|Asla|Aç kalırsam yerim|Önce tadına bakarım", "Bir evde yaşayacak olsak nerede?|Deniz kıyısı|Dağ evi|Şehrin göbeği|Sakin bir köy", "Arkadaşın gece 4'te ararsa?|Hemen açarım|Sabah dönerim|Açar, sövüp dinlerim|Telefonum zaten sessizde", "Hangi güç daha iyi?|Uçmak|Görünmezlik|Zihin okumak|Geçmişi değiştirmek", "Yolculukta en önemli şey?|Cam kenarı|Güzel müzik|Atıştırmalık|Uyuyabilmek", "Para mı, zaman mı?|Para|Zaman|İkisi yoksa uyku|Parayla zaman alırım", "Kavgadan sonra ilk adım?|Hemen ben atarım|Karşıdan beklerim|Komik bir şey yollarım|Hiç olmamış gibi davranırım", "Hangisinden vazgeçemezsin?|Müzik|Film ve dizi|Oyun|Sosyal medya", "Buluşmaya ne zaman varırsın?|Erken|Tam vaktinde|10 dakika geç|Evden yeni çıkarken yoldayım derim", "Kışın en güzel şeyi?|Kar|Sıcak içecek|Battaniye|Bitmesi", "Hangi iş daha çekilmez?|Bulaşık|Ütü|Yemek yapmak|Oda toplamak", "Sürpriz parti?|Bayılırım|Utanırım|Önceden sezerim|Kapıdan geri dönerim", "Uzaya tek yön bilet verseler?|Giderim|Asla|Arkadaşlarım gelirse|Wi-Fi varsa", "Kahvaltının yıldızı?|Menemen|Sucuklu yumurta|Bal kaymak|Kahvaltı yapmam", "Fotoğraf çekilirken?|Poz veririm|Kaçarım|Komik surat yaparım|Fotoğrafı ben çekerim", "Bir sır öğrenince?|Mezara götürürüm|Bir kişiye söylerim|Belli etmeden ima ederim|Unuturum", "Hangisi daha korkunç?|Sahnede konuşmak|Böcek|Telefonu kaybetmek|Yanlış kişiye mesaj atmak", "Mutlu son mu, gerçekçi son mu?|Mutlu son|Gerçekçi son|Ters köşe|Devam filmi", "Yılbaşı gecesi ideal plan?|Kalabalık ev partisi|Aileyle sofra|Dışarıda meydan|Pijama ve film", "Hindi mi, başka bir şey mi?|Hindi şart|Mantı olsun|Ne olsa yerim|Sadece meze", "Tombalada kaybedince?|Gülüp geçerim|Rövanş isterim|Hile var derim|Oynamam bile", "En iyi hediye?|El yapımı bir şey|İşe yarar bir şey|Sürpriz bir deneyim|Nakit", "Grup tatilinde sen kimsin?|Planı yapan|Fotoğrafı çeken|Uyuyan|Parayı hesaplayan", "Gece acıkınca?|Makarna yaparım|Dışarıdan söylerim|Dolabı karıştırırım|Uyuyup unuturum", "Hangisi daha sinir bozucu?|Şarjın bitmesi|Çorabın ıslanması|Kulaklığın dolaşması|Videonun donması", "Arkadaşlık için en önemlisi?|Dürüstlük|Eğlence|Sadakat|Rahatça susabilmek", "Korku filmi teklifi?|Hemen açalım|Gündüz olursa|Yastık arkasından izlerim|Asla", "Yeni yıl kararı tutar mısın?|Sonuna kadar|Bir ay dayanırım|İlk hafta biter|Karar almam", "Bir günlük sınırsız para?|Alışveriş|Seyahat|Sevdiklerime hediye|Yatırım", "Yılbaşı hediyesi ne zaman açılır?|Tam gece yarısı|Alır almaz|Ertesi sabah|Herkes gidince", "Tatlı seçimi?|Sütlü|Şerbetli|Çikolatalı|Meyve", "2027'de en çok ne istersin?|Sağlık|Para|Aşk|Huzur"]);
+const YAZ = ["Gizlice yaptığın ama kimsenin bilmediği bir alışkanlık?", "Kendine bir unvan verecek olsan ne olurdu?", "Hayatında en son neye gereksiz yere sinirlendin?", "Müze açsan içinde ne sergilerdin?", "Çocukken inandığın en saçma şey?", "Bir reklamda oynasan neyin reklamı olurdu?", "Sana bir ada verseler adını ne koyardın?", "Dünyadan tek bir şeyi silebilsen neyi silerdin?", "Hayatının şu anki bölümüne bir film adı ver.", "En son neyi googleladın? (dürüst ol)", "Bir günlüğüne ülkeyi yönetsen çıkaracağın ilk yasa?", "Kimsenin anlamadığı ama sana göre çok lezzetli bir karışım?", "Uzaylılara insanlığı tek cümleyle nasıl anlatırdın?", "En utanç verici küçük anın?", "Bir dükkân açsan ne satardın, adı ne olurdu?", "Görünmez bir arkadaşın olsa adı ne olurdu?", "Yastığının altında bir dilek kâğıdı olsa üstünde ne yazardı?", "En gereksiz yeteneğin?", "Gelecekteki sana iki kelimelik uyarın?", "Bir şarkı seni anlatsa adı ne olurdu?", "Bu gruba anonim bir itirafın olsa ne olurdu?", "Yılbaşında alabileceğin en kötü hediye ne?", "2026'nın özeti olacak bir dizi bölümü adı yaz.", "Gruptaki herkese aynı hediyeyi alacak olsan ne alırdın?", "2027'de kesinlikle yapmayacağın bir şey?", "Cenazende çalınmasını isteyeceğin en alakasız şarkı?", "En saçma sebeple kimden ya da neden korktun?", "Bir icat yapsan hangi gereksiz derdi çözerdi?", "Sana 'dünyanın en iyi ...' ödülü verilse boşlukta ne yazar?", "Birinin yanında söylememen gereken ama söylediğin şey?", "Uydurduğun en yaratıcı bahane?", "Hayvanlar konuşsa ilk hangisini sustururdun?", "Sosyal medyada paylaşıp sonra sildiğin şey neydi?", "Gece uyumadan önce kafanda kurduğun senaryo?", "Kendi hayatının reklam sloganı ne olurdu?", "2027 için kendine koyacağın en gerçekçi hedef?", "Bu gece masada en çok kimden şüphelenirsin ve neden?", "Hayatında bir kere daha yaşamak istediğin saçma an?"];
 function fresh(r, key, list) {
   const used = r.usedKeys || (r.usedKeys = new Set());
   let left = list.map((_, i) => i).filter(i => !used.has(key + i));
@@ -274,6 +282,15 @@ function authorResult(r) {
   timer(r, 6); ctx.push(r);
 }
 
+/* ---------------- İbre Nerede? ---------------- */
+// Anlatıcı gizli hedefi görür ve iki uç arasında bir örnek yazar; diğerleri ibreyi 0-100 arasında koyar.
+const IBRE = ["Çakma|Orijinal", "Soğuk|Sıcak", "Berbat yemek|Efsane yemek", "Gereksiz icat|Hayat kurtaran icat", "Kötü film|Başyapıt", "Ucuz|Lüks", "Korkutucu değil|Ödüm koptu", "Sıkıcı meslek|Heyecanlı meslek", "Zararsız yalan|Büyük yalan", "Kimse bilmez|Herkes bilir", "Çocuk işi|Yetişkin işi", "Kötü hediye|Harika hediye", "Sağlıksız|Sağlıklı", "Demode|Moda", "Kolay|Çok zor", "Önemsiz sorun|Dünyanın sonu", "Romantik değil|Aşırı romantik", "Sessiz|Gürültülü", "Kokusu berbat|Mis kokulu", "Tembel işi|Çalışkan işi", "Güvenilmez|Güvenilir", "Havalı değil|Çok havalı", "Küçük|Devasa", "Yavaş|Hızlı", "Abartılmış|Hak ettiği değeri görmemiş", "Kışlık|Yazlık", "Sinir bozucu|Huzur verici", "Unutulur|Ömür boyu hatırlanır", "Evde yapılır|Uzmana gidilir", "Sevilmeyen şarkı|Herkesin ezberindeki şarkı", "Gereksiz harcama|Akıllıca yatırım", "Kimse istemez|Herkes ister", "Zararsız|Tehlikeli", "İlk buluşmada söylenmez|İlk buluşmada söylenir", "Modası geçmiş şarkı|Ölümsüz şarkı", "Kötü koku|Güzel koku", "Basit yemek|Gösterişli yemek", "Sıradan hobi|Tuhaf hobi", "Az stresli|Çok stresli", "Kötü yılbaşı hediyesi|Rüya yılbaşı hediyesi", "Affedilir|Asla affedilmez", "Ucuz eğlence|Pahalı eğlence"];
+const ibrePoints = d => d <= 4 ? 90 : d <= 10 ? 70 : d <= 18 ? 45 : d <= 28 ? 25 : 0;
+function startIbreGuess(r) {
+  r.party.step = 'guess';
+  timer(r, 40); ctx.push(r);
+}
+
 /* ---------------- Ortak ---------------- */
 // r.q ve oyun durumunu kurar; ilk süreyi sunucunun genel zamanlayıcısı başlatır.
 function start(r, game) {
@@ -281,6 +298,16 @@ function start(r, game) {
   if (game === 'tanima' || game === 'uyum' || game === 'kimyazdi') {
     const k = karneOf(r);
     for (const p of r.players.values()) k.names.set(p.id, p.name);
+  }
+  if (game === 'ibre') {
+    // Herkes sırayla anlatıcı olur.
+    const k = karneOf(r), givers = k.givers || (k.givers = new Map());
+    const giver = shuffle(online(r)).sort((a, b) => (givers.get(a.id) || 0) - (givers.get(b.id) || 0))[0] || [...r.players.values()][0];
+    givers.set(giver.id, (givers.get(giver.id) || 0) + 1);
+    const [left, right] = fresh(r, 'ib', IBRE).split('|');
+    r.party = { game, step: 'clue', giver: giver.id, left, right, target: 3 + crypto.randomInt(95), clue: '', guesses: new Map() };
+    r.q = { t: `${left} ↔ ${right}`, c: 'İbre Nerede?' };
+    return;
   }
   if (game === 'tanima') {
     // Herkes sırayla yıldız olur: en az yıldız olmuş oyuncu seçilir.
@@ -342,6 +369,10 @@ function start(r, game) {
 function timeUp(r) {
   const s = r.party;
   if (!s) return false;
+  if (s.game === 'ibre') {
+    if (s.step === 'clue' && s.clue) { startIbreGuess(r); return true; }
+    return false;
+  }
   if (s.game === 'kimyazdi') {
     if (s.step === 'write') { if (s.texts.size < 2) return false; startMatching(r); return true; }
     if (s.step === 'vote') { authorResult(r); return true; }
@@ -360,6 +391,21 @@ function timeUp(r) {
 function score(r, rows) {
   const s = r.party;
   const row = (p, v, pts) => { ctx.givePoints(r, p, pts); rows.push({ n: p.name, av: p.av, v, pts }); };
+  if (s.game === 'ibre') {
+    const dist = id => Math.abs(s.guesses.get(id) - s.target);
+    const best = Math.min(...[...s.guesses.keys()].map(dist));
+    let total = 0, count = 0;
+    for (const p of r.players.values()) {
+      if (p.id === s.giver || p.bot) continue;
+      if (!s.guesses.has(p.id)) { row(p, 'Tahmin etmedi', 0); continue; }
+      const d = dist(p.id), base = ibrePoints(d), pts = base + (d === best && base ? 10 : 0);
+      total += base; count++;
+      row(p, `${d === best ? '🏆 En yakın · ' : ''}${d} birim uzakta`, pts);
+    }
+    const giver = r.players.get(s.giver);
+    if (giver) row(giver, '🎙️ Anlatıcı', count ? Math.round(total / count) : 0);
+    return { revVal: null, revExtra: s.clue ? 'Yakınlığa göre 25-90 puan, en yakına +10. Anlatıcı tahminlerin ortalamasını alır.' : 'Anlatıcı ipucu yazmadı.' };
+  }
   if (s.game === 'tanima') {
     const real = s.picks.get(s.star), k = karneOf(r);
     let known = 0;
@@ -371,8 +417,9 @@ function score(r, rows) {
       row(p, ok ? '✅ Bildi' : guess === undefined ? 'Cevap vermedi' : '❌ Bilemedi', ok ? 100 : 0);
     }
     const star = r.players.get(s.star);
-    if (star) row(star, `⭐ ${known} kişi tanıdı`, known * 50);
-    return { revVal: real === undefined ? null : s.o[real], revExtra: real === undefined ? 'Yıldız cevap vermedi, bu turda puan yok.' : 'Bilen 100, yıldız ise bilen kişi başına 50 puan.' };
+    const guessers = [...r.players.values()].filter(p => !p.bot && p.id !== s.star).length;
+    if (star) row(star, `⭐ ${known} kişi tanıdı`, Math.round(100 * known / Math.max(1, guessers)));
+    return { revVal: real === undefined ? null : s.o[real], revExtra: real === undefined ? 'Yıldız cevap vermedi, bu turda puan yok.' : 'Bilen 100 puan; yıldız, onu bilenlerin oranı kadar puan alır.' };
   }
   if (s.game === 'uyum') {
     const k = karneOf(r), ids = [...s.picks.keys()];
@@ -381,16 +428,17 @@ function score(r, rows) {
       if (p.bot) continue;
       const mine = s.picks.get(p.id);
       const same = mine === undefined ? 0 : ids.filter(id => id !== p.id && s.picks.get(id) === mine).length;
-      row(p, mine === undefined ? 'Cevap vermedi' : `${s.o[mine]} · ${same} kişiyle aynı`, same * 50);
+      const others = [...r.players.values()].filter(x => !x.bot).length - 1;
+      row(p, mine === undefined ? 'Cevap vermedi' : `${s.o[mine]} · ${same} kişiyle aynı`, Math.round(100 * same / Math.max(1, others)));
     }
-    return { revVal: null, revExtra: 'Seninle aynı cevabı veren her kişi 50 puan.' };
+    return { revVal: null, revExtra: 'Seninle aynı cevabı verenlerin oranı kadar puan (100 üzerinden).' };
   }
   if (s.game === 'kimyazdi') {
     for (const p of r.players.values()) {
       if (!s.texts.has(p.id) && !s.points.has(p.id)) continue;
       row(p, `${s.right.get(p.id) || 0} yazarı bildi`, s.points.get(p.id) || 0);
     }
-    return { revVal: null, revExtra: s.texts.size > 1 ? 'Yazarı bilen 100, yanıltan yazar kişi başına 50 puan.' : 'Yeterli cevap yazılmadı.' };
+    return { revVal: null, revExtra: s.texts.size > 1 ? 'Yazarı bilmek ve yanıltmak puan kazandırır (100 üzerinden).' : 'Yeterli cevap yazılmadı.' };
   }
   if (s.game === 'ansiklopedi') {
     for (const p of r.players.values()) {
@@ -399,7 +447,7 @@ function score(r, rows) {
       for (const [voter, i] of s.votes) if (voter !== p.id && s.cards[i].by.includes(p.id)) fooled++;
       row(p, `${right ? '✅ Gerçeği buldu' : 'Bulamadı'} · ${fooled} kişiyi kandırdı`, (right ? 100 : 0) + fooled * 50);
     }
-    return { revVal: s.word, revExtra: 'Gerçeği bulan 100, kandırdığın kişi başına 50 puan.' };
+    return { revVal: s.word, revExtra: 'Gerçeği bulmak ve arkadaşlarını kandırmak puan kazandırır (100 üzerinden).' };
   }
   if (s.game === 'bomba') {
     const left = alive(r);
@@ -410,7 +458,7 @@ function score(r, rows) {
       const n = s.words.get(id) || 0, won = left.includes(id);
       row(p, `${won ? '🏆 Hayatta kaldı · ' : ''}${n} kelime`, n * 20 + (won ? 200 : 0));
     }
-    return { revVal: null, revExtra: 'Her kelime 20, hayatta kalmak 200 puan.' };
+    return { revVal: null, revExtra: 'Çok kelime bulan ve hayatta kalan daha çok puan alır (100 üzerinden).' };
   }
   if (s.game === 'ikiharf') {
     const key = (pid, i) => { const w = (s.answers.get(pid) || [])[i]; return w && wordOk(s, w) && !rejected(r, pid, i) ? fold(w) : ''; };
@@ -421,26 +469,26 @@ function score(r, rows) {
       const seen = new Set();
       const cells = STAR_CATS.map((_, i) => {
         const w = (s.answers.get(p.id) || [])[i] || '', k = key(p.id, i);
-        const pts = k && !seen.has(k) ? (counts.get(k) > 1 ? 50 : 100) * (initials(s, w) ? 2 : 1) : 0;
+        const pts = k && !seen.has(k) ? (counts.get(k) > 1 ? 16 : 33) * (initials(s, w) ? 2 : 1) : 0;
         seen.add(k);
         return { w, pts };
       });
       s.table.push({ n: p.name, av: p.av, cells });
-      row(p, `${cells.filter(c => c.pts).length} ünlü`, cells.reduce((n, c) => n + c.pts, 0));
+      row(p, `${cells.filter(c => c.pts).length} ünlü`, Math.min(100, cells.reduce((n, c) => n + c.pts, 0)));
     }
-    return { revVal: s.letter, revExtra: 'Benzersiz ünlü 100, ortak 50 puan. Harfler ad ve soyadın baş harfleriyse 2 kat.' };
+    return { revVal: s.letter, revExtra: 'Benzersiz ünlü 33, ortak 16 puan (tur en fazla 100). Harfler ad ve soyadın baş harfleriyse 2 kat.' };
   }
   if (s.game === 'isimsehir') {
     const valid = (pid, i) => { const w = (s.answers.get(pid) || [])[i]; return w && wordOk(s, w, CATEGORIES[i] === 'İngilizce Kelime') && !rejected(r, pid, i) ? norm(w) : ''; };
     const counts = CATEGORIES.map((_, i) => { const m = new Map(); for (const pid of s.answers.keys()) { const w = valid(pid, i); if (w) m.set(w, (m.get(w) || 0) + 1); } return m; });
     s.table = [];
     for (const p of r.players.values()) {
-      const cells = CATEGORIES.map((_, i) => { const w = valid(p.id, i); return { w: (s.answers.get(p.id) || [])[i] || '', pts: w ? (counts[i].get(w) > 1 ? 50 : 100) : 0 }; });
-      const pts = cells.reduce((n, c) => n + c.pts, 0);
+      const cells = CATEGORIES.map((_, i) => { const w = valid(p.id, i); return { w: (s.answers.get(p.id) || [])[i] || '', pts: w ? (counts[i].get(w) > 1 ? 6 : 13) : 0 }; });
+      const pts = Math.min(100, cells.reduce((n, c) => n + c.pts, 0));
       s.table.push({ n: p.name, av: p.av, cells });
       row(p, `${cells.filter(c => c.pts).length}/${CATEGORIES.length} geçerli`, pts);
     }
-    return { revVal: s.letter, revExtra: 'Benzersiz cevap 100, ortak cevap 50 puan.' };
+    return { revVal: s.letter, revExtra: 'Benzersiz cevap 13, ortak cevap 6 puan (tur en fazla 100).' };
   }
   if (s.game === 'haritabul') {
     const shape = shapes[s.key][s.id], mid = center(shape.d), span = s.key === 'tr' ? 700 : 5000;
@@ -458,11 +506,21 @@ function score(r, rows) {
     if (!s.points.has(p.id) && !s.texts.has(p.id)) continue;
     row(p, `${s.right.get(p.id) || 0} yalan yakaladı`, s.points.get(p.id) || 0);
   }
-  return { revVal: null, revExtra: s.texts.size ? 'Yalanı bulan 100, kandıran kişi başına 50 puan.' : 'Kimse cümle yazmadı.' };
+  return { revVal: null, revExtra: s.texts.size ? 'Yalanı bulmak ve kandırmak puan kazandırır (100 üzerinden).' : 'Kimse cümle yazmadı.' };
 }
 function view(r, p) {
   const s = r.party, reveal = r.phase === 'reveal';
   const who = id => (r.players.get(id) || {}).name;
+  if (s.game === 'ibre') {
+    const giver = r.players.get(s.giver), mine = s.giver === p.id;
+    return {
+      game: s.game, step: reveal ? 'reveal' : s.step, left: s.left, right: s.right, clue: s.clue,
+      giver: giver ? { n: giver.name, av: giver.av, me: mine } : null,
+      target: reveal || mine ? s.target : null,
+      mine: s.guesses.has(p.id) ? s.guesses.get(p.id) : null, count: s.guesses.size,
+      marks: reveal ? [...s.guesses].map(([id, v]) => ({ v, n: who(id) || '' })) : null
+    };
+  }
   if (s.game === 'tanima' || s.game === 'uyum') {
     const star = s.star && r.players.get(s.star);
     return {
@@ -548,6 +606,18 @@ function socket(s, me) {
     const [r, p] = me(s);
     if (!r || r.paused || r.phase !== 'question' || !r.party || r.party.game !== r.game || ![].concat(games).includes(r.game)) return;
     fn(r, p, r.party, value);
+  });
+  on('ib:clue', 'ibre', (r, p, st, v) => {
+    if (st.step !== 'clue' || st.giver !== p.id) return;
+    const text = clean(v, 60);
+    if (text.length < 2) return s.emit('toast', 'Bir ipucu yaz.');
+    if (/\d|yüzde|%/i.test(text)) return s.emit('toast', 'İpucunda sayı kullanamazsın.');
+    st.clue = text; startIbreGuess(r);
+  });
+  on('ib:guess', 'ibre', (r, p, st, v) => {
+    if (st.step !== 'guess' || st.giver === p.id || st.guesses.has(p.id) || !Number.isInteger(v) || v < 0 || v > 100) return;
+    st.guesses.set(p.id, v);
+    if (online(r).filter(x => x.id !== st.giver).every(x => st.guesses.has(x.id))) ctx.reveal(r); else ctx.push(r);
   });
   on('tn:pick', ['tanima', 'uyum'], (r, p, st, i) => {
     if (st.picks.has(p.id) || !Number.isInteger(i) || i < 0 || i >= st.o.length) return;

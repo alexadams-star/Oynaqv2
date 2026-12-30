@@ -403,13 +403,14 @@ const laser = require('./laser');
 const duel321 = require('./duel321');
 const routeGame = require('./route-game');
 const party = require('./party-games');
+const puanlama = require('./puanlama');
 const extras = require('./extras');
 const { setTimeout, clearTimeout } = require('./room-clock');
-const MIX_ALLOWED = new Set(['tanima', 'kimyazdi', 'uyum', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'bizim', 'rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
+const MIX_ALLOWED = new Set(['ibre', 'tanima', 'kimyazdi', 'uyum', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'bizim', 'rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
 const MIX_FORBIDDEN = new Set(['quoridor', 'quoridor4', 'codenames', 'werewolf', 'imposter', 'tabu']);
 const ALL_GAMES = new Set([
   'quoridor', 'quoridor4',
-  'tanima', 'kimyazdi', 'uyum', 'duel321', 'rota', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'bizim',
+  'ibre', 'tanima', 'kimyazdi', 'uyum', 'duel321', 'rota', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'bizim',
   'tf', 'closest', 'priceguess', 'comparison', 'guessarena', 'quiz', 'liar', 'wyr', 'ml', 'emoji',
   'codenames', 'werewolf', 'imposter', 'song', 'songburst', 'film', 'pixel', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks',
   'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'tabu', 'auction', 'celebrityage', 'careerpath', 'battleship'
@@ -449,6 +450,9 @@ const megaContent = require('./data/mega-content');
 megaContent.apply(bank, CULTURAL_GAMES);
 const plusContent = require('./data/plus-content');
 plusContent.apply(bank, CULTURAL_GAMES);
+const yeniIcerik = require('./yeni-icerik');
+yeniIcerik.apply(bank);
+yeniIcerik.apply2(bank, CULTURAL_GAMES);
 
 const customCatalog = {
   music: (() => { const all = [...bank.MUSIC_BANK.map(({ notes, ...m }) => m), ...extra.MUSIC, ...musicExpansion, ...songWave, ...contentAdditions.songs.map((m, i) => ({ id: `m_add_${i+1}`, title: m.title, artist: m.artist, lang: 'tr', genres: [m.genre === 'rap' ? 'Türkçe Rap' : m.genre === 'rock' ? 'Rock' : m.genre === 'Alternatif' ? 'Alternatif' : 'Türkçe Pop', 'Karışık'], year: 0, d: i % 3 === 0 ? 'easy' : i % 3 === 1 ? 'medium' : 'hard', pop: 'high' }))]; const seen = new Set(); return require('./data/music-fix')(all).filter(m => { const k = `${String(m.title).toLocaleLowerCase('tr')}|${String(m.artist).toLocaleLowerCase('tr')}`; if (seen.has(k)) return false; seen.add(k); return true; }); })(),
@@ -631,9 +635,9 @@ function getActiveDifficulty(r) {
   return (r.cfg && ['easy', 'medium', 'hard'].includes(r.cfg.difficulty)) ? r.cfg.difficulty : 'medium';
 }
 
-// Üst üste doğru cevap serisi: 3 ve üzeri her doğruda +50 puan (yalnızca bireysel modda).
+// Üst üste doğru cevap serisi: 3 ve üzeri her doğruda +10'a kadar puan (yalnızca bireysel modda).
 const SERIES_GAMES = new Set(['bizim','rota','tf','quiz','comparison','liar','animation','records','proverb','quote','plate','yks','logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe','shadetile','locationmemory','lasermirrors','emoji','song','songburst','film','pixel','careerpath','wordle','kelimelik']);
-function applyStreaks(r, g, q) {
+function applyStreaks(r, g, q, got) {
   if (r.mode === 'team' || !SERIES_GAMES.has(g) || q.skipped || q.title === 'Kaynak bulunamadı') return [];
   const media = ['emoji','song','songburst','film','pixel','careerpath'].includes(g);
   const hot = [];
@@ -644,7 +648,9 @@ function applyStreaks(r, g, q) {
       : g === 'kelimelik' ? Boolean(r.kelimelik && r.kelimelik.solved.has(p.id))
       : Boolean(a && (media ? a.ok : a.v === q.v));
     p.streak = ok ? (p.streak || 0) + 1 : 0;
-    if (p.streak >= 3) { p.score += 50; hot.push({ n: p.name, av: p.av, k: p.streak, bonus: 50 }); }
+    // Seri bonusu küçük tutulur ve tur toplamı 100'ü geçmez.
+    const bonus = Math.min(10, 100 - (got.get(p.id) || 0));
+    if (p.streak >= 3 && bonus > 0) { p.score += bonus; hot.push({ n: p.name, av: p.av, k: p.streak, bonus }); }
   }
   return hot.sort((a, b) => b.k - a.k);
 }
@@ -771,7 +777,7 @@ function checkWerewolfWin(r) {
     r.ww.subPhase = 'ended';
     r.ww.history.push('Tüm vampirler elendi! Köylüler kazandı.');
     for (const p of r.players.values()) {
-      if (p.role !== 'werewolf') p.score += 150;
+      if (p.role !== 'werewolf') p.score += 100;
     }
     finish(r);
     return true;
@@ -781,7 +787,7 @@ function checkWerewolfWin(r) {
     r.ww.subPhase = 'ended';
     r.ww.history.push('Vampirler sayısal üstünlüğü ele geçirdi! Vampirler kazandı.');
     for (const p of r.players.values()) {
-      if (p.role === 'werewolf') p.score += 150;
+      if (p.role === 'werewolf') p.score += 100;
     }
     finish(r);
     return true;
@@ -969,7 +975,7 @@ function finalizeImposterResult(r, crewWon) {
   r.imp.winnerSide = crewWon ? 'crew' : 'imposter';
   const rows = [];
   for (const p of r.players.values()) {
-    const pts = crewWon ? (!p.isImposter ? 120 : 0) : (p.isImposter ? 150 : 0);
+    const pts = crewWon === !p.isImposter ? 100 : 0;
     p.score += pts;
     rows.push({
       n: p.name,
@@ -1049,6 +1055,7 @@ pushNew(PRICE_GUESS_BANK, v22Content.PRICE);
 pushNew(PRICE_GUESS_BANK, v23Content.PRICE);
 const v24Content = require('./data/v24-content');
 pushNew(PRICE_GUESS_BANK, v24Content.PRICE);
+yeniIcerik.applyCompare(COMPARISON_BANK);
 pushNew(yksBank, v24Content.YKS);
 
 const QCAT_BANK = { priceguess: null, tf: 'TF_BANK', closest: 'CLOSEST_BANK', quiz: 'QUIZ_BANK', liar: 'LIAR_BANK', wyr: 'WYR_BANK', ml: 'ML_BANK', emoji: 'EMOJI_BANK', yks: null };
@@ -1204,9 +1211,8 @@ function finishBattleship(r, winnerId, reason = '') {
   b.finished = true; b.winner = winnerId || null;
   for (const id of b.playerIds) { // isabet ve batırma puanı
     const p = r.players.get(id), st = b.stats[id];
-    if (p && st) p.score += st.hits * 10 + st.sunk * 40;
+    if (p && st) p.score = id === winnerId ? 100 : Math.min(80, st.hits * 4);
   }
-  if (winnerId) { const w = r.players.get(winnerId); if (w) w.score += 300; }
   b.result = winnerId ? `${(r.players.get(winnerId) || {}).name || 'Oyuncu'} kazandı! ${reason}` : `${reason || 'Süre doldu.'} Oyun berabere bitti.`;
   r.phase = 'end'; r.awards = awards.assign(r);
   for (const p of r.players.values()) p.night += p.score;
@@ -1800,6 +1806,7 @@ function reveal(r) {
 
   const g = r.game;
   const q = r.q || {};
+  const before = puanlama.snapshot(r);
   let rows = [];
   let cnt = null;
   let revVal = q.v != null ? q.v : null;
@@ -2079,10 +2086,11 @@ function reveal(r) {
   }
 
   if (q.am === 'open' && !['song', 'songburst', 'film'].includes(g)) { cnt = null; revVal = answerMode.displayAnswer(g, q); } // şıksız tur: yüzde çubuğu yok, doğru cevap yazıyla gösterilir
+  const got = puanlama.normalize(r, g, q, rows, before);
   rows.sort((a, b) => b.pts - a.pts);
   awards.track(r, rows, g);
   extras.log(r, rows);
-  const hot = applyStreaks(r, g, q);
+  const hot = applyStreaks(r, g, q, got);
   r.rev = { hot, v: revVal, cnt, x: revExtra, rows, surveyRanks: ['survey','nadir'].includes(g) ? Object.entries(q.scores || {}).map(([text,points])=>({text,points})).sort((a,b)=>g === 'nadir' ? a.points-b.points : b.points-a.points) : null };
   r.phase = 'reveal';
 
@@ -2175,7 +2183,8 @@ function finishAuction(r) {
   a.stage = 'done';
   const names = Object.fromEntries(a.ids.map(id => { const pl = r.players.get(id); return [id, pl ? pl.name : 'Oyuncu']; }));
   a.commentary = auction.commentaryText(a, names);
-  for (const id of a.ids) { const pl = r.players.get(id); if (pl) pl.score += auction.scoreOf(a, id); }
+  const top = Math.max(1, ...a.ids.map(id => auction.scoreOf(a, id)));
+  for (const id of a.ids) { const pl = r.players.get(id); if (pl) pl.score += Math.round(100 * auction.scoreOf(a, id) / top); }
   if (process.env.GEMINI_API_KEY) {
     const info = a.verdict.rows.map(x => ({ oyuncu: names[x.id], deger: x.worth, harcadi: x.spent, kalan: x.remaining }));
     const prompt = `Türkçe, kısa (en fazla 2 cümle) ve eğlenceli bir açık artırma oyun sonu yorumu yaz. Gerçek para yok, sanal oyun parası. Kazanan: ${a.verdict.winner ? names[a.verdict.winner] : 'berabere'}. Sonuçlar: ${JSON.stringify(info)}. Yalnızca bu sonuçları yorumla, yeni veri uydurma.`;
@@ -2669,7 +2678,7 @@ const srv = http.createServer((req, res) => {
       pixelCount: pixelPool.length,
     }));
   }
-  const staticFiles = { '/iz.js': 'text/javascript', '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript', '/admin.js': 'text/javascript', '/party.js': 'text/javascript' };
+  const staticFiles = { '/yilbasi.js': 'text/javascript', '/iz.js': 'text/javascript', '/goz-karari.js': 'text/javascript', '/tabu.js': 'text/javascript', '/quoridor-engine.js': 'text/javascript', '/quoridor4-engine.js': 'text/javascript', '/quoridor-room.js': 'text/javascript', '/fx.js': 'text/javascript', '/game-art.js': 'text/javascript', '/react.js': 'text/javascript', '/fx.css': 'text/css', '/arena.css': 'text/css', '/arena.js': 'text/javascript', '/siklar.css': 'text/css', '/fit.css': 'text/css', '/fit.js': 'text/javascript', '/route.js': 'text/javascript', '/admin.js': 'text/javascript', '/party.js': 'text/javascript' };
   const reqPath = req.url.split('?')[0];
   if (staticFiles[reqPath]) {
     return sendFile(req, res, path.join(__dirname, reqPath.slice(1)), staticFiles[reqPath] + '; charset=utf-8');
@@ -3129,7 +3138,7 @@ function setupSocket(s) {
       r.cn.winnerTeam = oppTeam;
       r.cn.reason = `${p.name} SİYAH KART ("${card.word}") seçti! ${oppTeam === 0 ? 'Kırmızı' : 'Mavi'} takım kazandı.`;
       r.cn.log.push(r.cn.reason);
-      if (r.teams[oppTeam]) r.teams[oppTeam].score += 150;
+      if (r.teams[oppTeam]) r.teams[oppTeam].score = 100;
       finish(r);
       return;
     }
@@ -3139,13 +3148,13 @@ function setupSocket(s) {
       r.cn.winnerTeam = winT;
       r.cn.reason = `Tüm kelimeler bulundu! ${winT === 0 ? 'Kırmızı' : 'Mavi'} takım kazandı.`;
       r.cn.log.push(r.cn.reason);
-      if (r.teams[winT]) r.teams[winT].score += 150;
+      if (r.teams[winT]) r.teams[winT].score = 100;
       finish(r);
       return;
     }
 
     if (card.type === mySide) {
-      if (r.teams[p.team]) r.teams[p.team].score += 25;
+      if (r.teams[p.team]) r.teams[p.team].score = Math.min(100, r.teams[p.team].score + 8);
       r.cn.guessesLeft--;
       r.cn.log.push(`${p.name} doğru kartı buldu: "${card.word}".`);
       if (r.cn.guessesLeft <= 0) {
@@ -3159,11 +3168,11 @@ function setupSocket(s) {
       r.cn.turnTeam = oppTeam;
       r.cn.log.push(`${p.name} tarafsız kart ("${card.word}") seçti; sıra karşı takıma geçti.`);
     } else {
-      if (r.teams[oppTeam]) r.teams[oppTeam].score += 35;
+      if (r.teams[oppTeam]) r.teams[oppTeam].score = Math.min(100, r.teams[oppTeam].score + 8);
       r.cn.clue = null;
       r.cn.guessesLeft = 0;
       r.cn.turnTeam = oppTeam;
-      r.cn.log.push(`${p.name} rakip kart ("${card.word}") seçti; rakip +35 puan aldı ve sıra geçti.`);
+      r.cn.log.push(`${p.name} rakip kart ("${card.word}") seçti; rakip +8 puan aldı ve sıra geçti.`);
     }
     push(r);
   });
@@ -3395,7 +3404,7 @@ function setupSocket(s) {
   s.on('answer', v => {
     const [r, p] = me(s);
     if (!r || r.phase !== 'question') return;
-    if (['codenames', 'werewolf', 'imposter', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'ansiklopedi', 'bomba', 'ikiharf', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4', 'tanima', 'kimyazdi', 'uyum'].includes(r.game)) return;
+    if (['codenames', 'werewolf', 'imposter', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'ansiklopedi', 'bomba', 'ikiharf', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4', 'tanima', 'kimyazdi', 'uyum', 'ibre'].includes(r.game)) return;
 
     if (r.game === 'duel321') {
       const guess = clean(v, 60);
