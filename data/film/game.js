@@ -268,7 +268,8 @@ function viewOf(q, revealed, now = Date.now()) {
       index: idx, total: q.scenes.length, serverNow: now, nextAt: q.nextAt || 0,
       frames: shown.map(s => ({ img: s.img, alt: s.alt || '' })),
       hints: hintsAt(q, idx),
-      pts: points(idx, q.scenes.length), nextPts: idx < q.scenes.length - 1 ? points(idx + 1, q.scenes.length) : null,
+      // Ekranda da 100 üzerinden gösterilir (100 = ilk karede en hızlı cevap).
+      pts: Math.round(100 * points(idx, q.scenes.length) / (points(0, q.scenes.length) + 100)), nextPts: idx < q.scenes.length - 1 ? Math.round(100 * points(idx + 1, q.scenes.length) / (points(0, q.scenes.length) + 100)) : null,
       maxWrong: MAX_WRONG
     }
   };
