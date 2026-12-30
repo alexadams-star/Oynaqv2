@@ -1413,7 +1413,7 @@ function startRound(r) {
     const item = pickNonRepeating(pool, gameId, r.usedKeys);
     r.q = { t: item.t, o: item.o, v: item.v, x: item.x || '', c: item.c || '' };
   } else if (gameId === 'tf') {
-    const item = pickNonRepeating((r.cfg.preset === 'Yılbaşı' ? ybBank.tf : byCat(filterByDiff(bank.TF_BANK, diff), r)), 'tf', r.usedKeys);
+    const item = pickNonRepeating((String(r.cfg.preset).startsWith('Yılbaşı') ? ybBank.tf : byCat(filterByDiff(bank.TF_BANK, diff), r)), 'tf', r.usedKeys);
     r.q = { t: item.t, o: ['Doğru', 'Yanlış'], v: item.v ? 0 : 1, x: item.x, c: item.c, u: '' };
   } else if (gameId === 'celebrityage') {
     const people=[
@@ -1454,20 +1454,20 @@ function startRound(r) {
     const item = pickNonRepeating(COMPARISON_BANK, 'comparison', r.usedKeys);
     r.q = { t: item.t, o: item.o, v: item.v, x: item.x, c: 'Kıyaslama' };
   } else if (gameId === 'quiz') {
-    const item = pickNonRepeating(openPool(r, (r.cfg.preset === 'Yılbaşı' ? ybBank.quiz : byCat(filterByDiff(bank.QUIZ_BANK, diff), r))), 'qz', r.usedKeys);
+    const item = pickNonRepeating(openPool(r, (String(r.cfg.preset).startsWith('Yılbaşı') ? ybBank.quiz : byCat(filterByDiff(bank.QUIZ_BANK, diff), r))), 'qz', r.usedKeys);
     r.q = { t: item.t, o: item.o, v: item.v, x: item.x, c: item.c, u: '' };
   } else if (gameId === 'liar') {
     const item = pickNonRepeating(byCat(filterByDiff(bank.LIAR_BANK, diff), r), 'lr', r.usedKeys);
     r.q = { t: item.t, o: item.o, v: item.v, x: item.x, c: item.c, u: '' };
   } else if (gameId === 'wyr') {
-    const item = pickNonRepeating((r.cfg.preset === 'Yılbaşı' ? ybBank.wyr : byCat(filterByDiff(bank.WYR_BANK, diff), r)), 'wr', r.usedKeys);
+    const item = pickNonRepeating((String(r.cfg.preset).startsWith('Yılbaşı') ? ybBank.wyr : byCat(filterByDiff(bank.WYR_BANK, diff), r)), 'wr', r.usedKeys);
     r.q = { t: item.t, o: item.o, v: null, x: item.x, c: item.c, u: '' };
   } else if (gameId === 'ml') {
-    const item = pickNonRepeating((r.cfg.preset === 'Yılbaşı' ? ybBank.ml : byCat(filterByDiff(bank.ML_BANK, diff), r)), 'ml', r.usedKeys);
+    const item = pickNonRepeating((String(r.cfg.preset).startsWith('Yılbaşı') ? ybBank.ml : byCat(filterByDiff(bank.ML_BANK, diff), r)), 'ml', r.usedKeys);
     const opts = [...r.players.values()].map(p => `${p.av} ${p.name}`);
     r.q = { t: item.t, o: opts.length ? opts : ['Oyuncu 1', 'Oyuncu 2'], v: null, x: item.x, c: item.c, u: '' };
   } else if (gameId === 'emoji') {
-    const item = pickNonRepeating((r.cfg.preset === 'Yılbaşı' ? ybBank.emoji : byCat(filterByDiff(bank.EMOJI_BANK, diff), r)), 'em', r.usedKeys);
+    const item = pickNonRepeating((String(r.cfg.preset).startsWith('Yılbaşı') ? ybBank.emoji : byCat(filterByDiff(bank.EMOJI_BANK, diff), r)), 'em', r.usedKeys);
     r.q = { t: item.t, v: item.x, a: item.a, x: `Cevap: ${item.x}`, c: item.c, u: '' };
   } else if (gameId === 'yks') {
     const item = pickNonRepeating(openPool(r, byCat(filterByDiff(yksBank, diff), r)), 'yks', r.usedKeys);
@@ -2949,7 +2949,7 @@ function setupSocket(s) {
       filmFilter: sanitizeFilmFilter(c.filmFilter),
       wordLength: clamp(c.wordLength, 4, 7, 5),
       kelimeCategory: ['Tümü','İsim','Şehir','Ülke','Film','Sanatçı','Nesne'].includes(c.kelimeCategory) ? c.kelimeCategory : 'Tümü',
-      preset: c.mixMode && ['Çağrı Ergun', 'Yılbaşı'].includes(c.preset) ? c.preset : '',
+      preset: c.mixMode && ['Çağrı Ergun', 'Yılbaşı 1', 'Yılbaşı 2', 'Yılbaşı 3', 'Yılbaşı Uzun'].includes(c.preset) ? c.preset : '',
       answerMode: answerMode.normMode(c.answerMode),
       daily: Boolean(c.daily),
       dailyKey: /^\d{4}-\d{1,2}-\d{1,2}$/.test(String(c.dailyKey || '')) ? String(c.dailyKey) : '',
