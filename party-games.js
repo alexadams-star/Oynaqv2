@@ -6,8 +6,8 @@ const { setTimeout, clearTimeout } = require('./room-clock');
 const maps = require('./data/route-maps.json');
 const extra = require('./data/map-extra.json');
 
-const IDS = ['isimsehir', 'haritabul', 'ikidogru', 'bomba', 'ikiharf', 'ansiklopedi', 'tanima', 'kimyazdi', 'uyum', 'ibre'];
-const SEC = { isimsehir: 120, haritabul: 30, ikidogru: 90, bomba: 15, ikiharf: 60, ansiklopedi: 60, tanima: 30, kimyazdi: 60, uyum: 30, ibre: 60 };
+const IDS = ['isimsehir', 'haritabul', 'ikidogru', 'ikiyanlis', 'bomba', 'ikiharf', 'ansiklopedi', 'tanima', 'kimyazdi', 'uyum', 'ibre'];
+const SEC = { isimsehir: 120, haritabul: 30, ikidogru: 90, ikiyanlis: 90, bomba: 15, ikiharf: 60, ansiklopedi: 60, tanima: 30, kimyazdi: 60, uyum: 30, ibre: 60 };
 const MAP_CATS = { 'Türkiye İlleri': 'tr', 'Dünya Ülkeleri': 'world' };
 let ctx;
 const init = c => { ctx = c; };
@@ -362,7 +362,7 @@ function start(r, game) {
     r.q = { t: `${target.name} nerede?`, c: target.cat };
   } else {
     r.party = { game, step: 'write', texts: new Map(), points: new Map(), right: new Map(), at: -1, order: [] };
-    r.q = { t: 'İki doğru, bir yalan yaz', c: 'İki Doğru Bir Yalan' };
+    r.q = game === 'ikiyanlis' ? { t: 'İki yanlış, bir doğru yaz', c: 'İki Yanlış Bir Doğru' } : { t: 'İki doğru, bir yalan yaz', c: 'İki Doğru Bir Yalan' };
   }
 }
 // Süre dolunca: ara aşamaya geçildiyse true (tur henüz bitmedi).
@@ -381,7 +381,7 @@ function timeUp(r) {
   if (s.game === 'bomba') return explode(r);
   if (s.game === 'ansiklopedi' && s.step === 'write' && s.fakes.size) { startGuessing(r); return true; }
   if ((s.game === 'isimsehir' || s.game === 'ikiharf') && s.step === 'write') { startReview(r); return true; }
-  if (s.game === 'ikidogru') {
+  if (s.game === 'ikidogru' || s.game === 'ikiyanlis') {
     if (s.step === 'write') { if (!s.texts.size) return false; startVoting(r); return true; }
     if (s.step === 'vote') { showResult(r); return true; }
     nextWriter(r); return true;
@@ -504,9 +504,9 @@ function score(r, rows) {
   }
   for (const p of r.players.values()) {
     if (!s.points.has(p.id) && !s.texts.has(p.id)) continue;
-    row(p, `${s.right.get(p.id) || 0} yalan yakaladı`, s.points.get(p.id) || 0);
+    row(p, `${s.right.get(p.id) || 0} ${s.game === 'ikiyanlis' ? 'doğru buldu' : 'yalan yakaladı'}`, s.points.get(p.id) || 0);
   }
-  return { revVal: null, revExtra: s.texts.size ? 'Yalanı bulmak ve kandırmak puan kazandırır (100 üzerinden).' : 'Kimse cümle yazmadı.' };
+  return { revVal: null, revExtra: s.texts.size ? (s.game === 'ikiyanlis' ? 'Doğruyu' : 'Yalanı') + ' bulmak ve kandırmak puan kazandırır (100 üzerinden).' : 'Kimse cümle yazmadı.' };
 }
 function view(r, p) {
   const s = r.party, reveal = r.phase === 'reveal';
@@ -695,14 +695,14 @@ function socket(s, me) {
     st.pins.set(p.id, { at: v, t: Date.now() });
     if (online(r).every(x => st.pins.has(x.id))) ctx.reveal(r); else ctx.push(r);
   });
-  on('id:write', 'ikidogru', (r, p, st, v) => {
+  on('id:write', ['ikidogru', 'ikiyanlis'], (r, p, st, v) => {
     if (st.step !== 'write' || !Array.isArray(v)) return;
     const texts = [0, 1, 2].map(i => clean(v[i], 90));
     if (texts.some(t => t.length < 2)) return s.emit('toast', 'Üç cümleyi de doldur.');
     st.texts.set(p.id, texts);
     if (online(r).length > 1 && online(r).every(x => st.texts.has(x.id))) startVoting(r); else ctx.push(r);
   });
-  on('id:vote', 'ikidogru', (r, p, st, i) => {
+  on('id:vote', ['ikidogru', 'ikiyanlis'], (r, p, st, i) => {
     if (st.step !== 'vote' || p.id === st.order[st.at] || st.votes.has(p.id) || ![0, 1, 2].includes(i)) return;
     st.votes.set(p.id, i);
     if (voters(r).every(x => st.votes.has(x.id))) showResult(r); else ctx.push(r);

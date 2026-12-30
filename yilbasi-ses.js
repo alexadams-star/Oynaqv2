@@ -30,7 +30,24 @@
     hohoho: () => { ho(0, 150); ho(.4, 135); ho(.8, 115); sleigh(1.2, 4); },
     champion: () => { [784, 784, 1047, 988, 1175, 1568].forEach((f, i) => bell(f, i * .17, .16)); ho(1.2, 150); ho(1.6, 135); ho(2, 115); sleigh(2.4, 6); }
   };
+  // Arka plan şarkısı: Jingle Bells (1857, kamu malı). [nota, vuruş]
+  const E = 659, F = 698, G = 784, C = 523, D = 587;
+  const A = [[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],[F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5]];
+  const SONG = [...A, [E,1],[D,1],[D,1],[E,1],[D,2],[G,2], ...A, [G,1],[G,1],[F,1],[D,1],[C,4],[0,4]];
+  let tune = null, step = 0, touched = false;
+  addEventListener('pointerup', () => { touched = true; }, true);
+  function nextNote() {
+    const [f, beats] = SONG[step++ % SONG.length];
+    if (f) try { tone(f, 0, beats * .3, .022, 'triangle'); } catch (e) {}
+    tune = setTimeout(nextNote, beats * 280);
+  }
+  function music(want) {
+    want = want && touched && on();
+    if (want && !tune) nextNote();
+    else if (!want && tune) { clearTimeout(tune); tune = null; step = 0; }
+  }
   window.YBSes = {
+    music,
     on,
     set: v => { try { localStorage.setItem('ybSes', v ? '1' : '0'); } catch (e) {} },
     play(k) { const n = Date.now(); if (!on() || n - (last[k] || 0) < 150) return; last[k] = n; try { (FX[k] || FX.tap)(); } catch (e) {} }

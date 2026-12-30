@@ -16,10 +16,9 @@ body.yb h1::before,body.yb h1::after{content:' 🎄';font-size:.45em;-webkit-tex
 body.yb h2::before{content:'❄️ ';-webkit-text-fill-color:initial}
 body.yb button.o{color:#fff;background:repeating-linear-gradient(135deg,#dc2626 0 18px,#b91c1c 18px 36px);border:2px solid #fde68a}
 body.yb #tnSnow{display:none}
-#ybGround,#ybSanta,.ybHang{position:fixed;pointer-events:none}
+#ybGround,.ybHang{position:fixed;pointer-events:none}
 #ybGround{left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-end}
 #ybGround svg{width:104px;height:62px;display:block}
-#ybSanta{top:17%;left:0;z-index:8999;font-size:34px;white-space:nowrap;filter:drop-shadow(0 0 8px #fde68a);animation:ybFly 22s linear infinite}
 .ybHang{top:0;z-index:8998;width:2px;background:#fde68a88}
 .ybHang b{position:absolute;bottom:-28px;left:-14px;font-size:28px;font-weight:400}
 .ybHang{transform-origin:top;animation:ybSwing 3.5s ease-in-out infinite}
@@ -33,11 +32,10 @@ body.yb #tnSnow{display:none}
 #ybTombala{display:block;max-width:560px;margin:10px auto 0;padding:14px;border-radius:16px;border:2px dashed #fde68a;background:#991b1b;color:#fff;font-weight:900;font-size:18px;text-align:center;text-decoration:none}
 #ybBar b{font-size:19px;text-shadow:0 2px 6px #000}
 #ybBar button{width:auto;min-height:36px;margin:0;padding:4px 10px;font-size:13px;flex:none;background:#0006;box-shadow:none}
-@keyframes ybFly{0%{transform:translate(-260px,0)}45%{transform:translate(110vw,40px)}100%{transform:translate(110vw,40px)}}
 @keyframes ybSwing{0%,100%{rotate:6deg}50%{rotate:-6deg}}
 @keyframes ybBlink{50%{opacity:.25}}
 @keyframes ybFall{to{transform:translate(30px,108vh) rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#ybSnow,#ybSanta{display:none}#ybLights i,.ybHang{animation:none}}
+@media (prefers-reduced-motion:reduce){#ybSnow{display:none}#ybLights i,.ybHang{animation:none}}
 </style>`);
   document.body.insertAdjacentHTML('afterbegin', '<div id="ybBar"><b id="ybText"></b><span class="ybBtns"><button type="button" id="ybToggle"></button><button type="button" id="ybSound"></button></span></div><a id="ybTombala" href="/tombala.html">🎁 Yılbaşı Tombalası oyna</a>');
   const bar = document.getElementById('ybBar'), text = document.getElementById('ybText'), toggle = document.getElementById('ybToggle');
@@ -54,12 +52,12 @@ body.yb #tnSnow{display:none}
   }
   function paint() {
     document.body.classList.toggle('yb', !off);
-    document.querySelectorAll('#ybLights,#ybSnow,#ybGround,#ybSanta,.ybHang').forEach(el => el.remove());
+    document.querySelectorAll('#ybLights,#ybSnow,#ybGround,.ybHang').forEach(el => el.remove());
     toggle.textContent = off ? '🎄 Süsleri aç' : 'Süsleri kapat';
     if (off) return;
     const colors = ['#ef4444', '#fbbf24', '#22c55e', '#38bdf8'];
     const bulbs = Array.from({ length: 18 }, (_, i) => `<i style="background:${colors[i % 4]};box-shadow:0 0 8px ${colors[i % 4]};animation-delay:-${(i % 4) * 0.4}s"></i>`).join('');
-    document.body.insertAdjacentHTML('beforeend', `<div id="ybLights" aria-hidden="true">${bulbs}</div><div id="ybSnow" aria-hidden="true">${flakes(46, ['❄', '❅', '❆', '•'])}</div><div id="ybGround" aria-hidden="true">${ground()}</div><div id="ybSanta" aria-hidden="true">🦌🦌🛷🎅🎁✨</div>${[['4%', 50, '🔴'], ['20%', 34, '⭐'], ['76%', 38, '🔔'], ['94%', 52, '🎁']].map(([left, h, icon], i) => `<div class="ybHang" aria-hidden="true" style="left:${left};height:${h}px;animation-delay:-${i * 0.7}s"><b>${icon}</b></div>`).join('')}`);
+    document.body.insertAdjacentHTML('beforeend', `<div id="ybLights" aria-hidden="true">${bulbs}</div><div id="ybSnow" aria-hidden="true">${flakes(46, ['❄', '❅', '❆', '•'])}</div><div id="ybGround" aria-hidden="true">${ground()}</div>${[['4%', 50, '🔴'], ['20%', 34, '⭐'], ['76%', 38, '🔔'], ['94%', 52, '🎁']].map(([left, h, icon], i) => `<div class="ybHang" aria-hidden="true" style="left:${left};height:${h}px;animation-delay:-${i * 0.7}s"><b>${icon}</b></div>`).join('')}`);
   }
   const snd = document.getElementById('ybSound'), link = document.getElementById('ybTombala');
   const label = () => { snd.textContent = YBSes.on() ? '🔔 Sesi kapat' : '🔕 Sesi aç'; };
@@ -70,6 +68,8 @@ body.yb #tnSnow{display:none}
   addEventListener('click', e => { if (e.target.closest && e.target.closest('button') && e.target !== snd) YBSes.play('tap'); }, true);
   let phase = '';
   setInterval(() => {
+    // Şarkı yalnızca ana menüde; oda/oyun açılınca veya sekme gizlenince susar.
+    YBSes.music(Date.now() < END && !(typeof S !== 'undefined' && S && S.phase) && !document.hidden);
     const now = typeof S !== 'undefined' && S ? S.phase : '';
     if (now === phase) return;
     phase = now;
@@ -86,7 +86,7 @@ body.yb #tnSnow{display:none}
     bar.style.display = playing ? 'none' : '';
     link.style.display = typeof S !== 'undefined' && S && S.phase ? 'none' : '';
     // Büyük süsler oyun sırasında soruları ve düğmeleri kapatmasın.
-    document.querySelectorAll('#ybGround,#ybSanta,.ybHang').forEach(el => { el.style.display = playing ? 'none' : ''; });
+    document.querySelectorAll('#ybGround,.ybHang').forEach(el => { el.style.display = playing ? 'none' : ''; });
     if (left > 0) {
       const s = Math.floor(left / 1000), two = n => String(n).padStart(2, '0');
       text.textContent = `🎅 2027'ye ${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;

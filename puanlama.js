@@ -26,7 +26,7 @@ function maxFor(r, g, q, rows) {
   }
   if (g === 'palavra') return 100 + 50 * others;
   if (g === 'ansiklopedi') return 100 + 50 * others;
-  if (g === 'ikidogru' || g === 'kimyazdi') {
+  if (g === 'ikidogru' || g === 'ikiyanlis' || g === 'kimyazdi') {
     const writers = (r.party && r.party.texts.size) || people;
     return Math.max(100, (writers - 1) * 100 + others * 50);
   }

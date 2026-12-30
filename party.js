@@ -174,17 +174,18 @@
   window.pgWrite = () => sock.emit('id:write', texts);
   window.pgVote = i => sock.emit('id:vote', i);
   function lieGame(s, g) {
+    const inv = s.game === 'ikiyanlis', find = inv ? 'doğru' : 'yalan';
     if (g.step === 'write') {
       const value = i => esc(texts[i] || (g.mine && g.mine[i]) || '');
-      return `<div class="card pop pg-stack"><h2>Kendin hakkında yaz</h2><p class="mu">İki gerçek ve bir yalan. Cümlelerin sırası karıştırılacak.</p>
-        ${['✅ Doğru 1', '✅ Doğru 2', '🤥 Yalan'].map((label, i) => `<label for="id${s.round}_${i}">${label}</label><input id="id${s.round}_${i}" autocomplete="off" maxlength="90" value="${value(i)}" oninput="pgText(${i},this)">`).join('')}
+      return `<div class="card pop pg-stack"><h2>Kendin hakkında yaz</h2><p class="mu">${inv ? 'İki yalan ve bir gerçek.' : 'İki gerçek ve bir yalan.'} Cümlelerin sırası karıştırılacak.</p>
+        ${(inv ? ['🤥 Yanlış 1', '🤥 Yanlış 2', '✅ Doğru'] : ['✅ Doğru 1', '✅ Doğru 2', '🤥 Yalan']).map((label, i) => `<label for="id${s.round}_${i}">${label}</label><input id="id${s.round}_${i}" autocomplete="off" maxlength="90" value="${value(i)}" oninput="pgText(${i},this)">`).join('')}
         <button type="button" class="o" onclick="pgWrite()">${g.sent ? 'Güncelle' : 'GÖNDER'}</button><p class="mu">${g.sent ? '✅ Gönderildi. ' : ''}${g.sentCount}/${s.players.length} kişi yazdı</p></div>`;
     }
     if (g.step === 'reveal') return rows(s) + (s.rev && s.rev.x ? `<p class="mu">${esc(s.rev.x)}</p>` : '');
     const w = g.writer || {}, result = g.step === 'result';
-    return `<div class="card pop"><p class="mu">${g.index}/${g.total}</p><h2>${esc(w.av)} ${esc(w.n)}${w.me ? ' (sen)' : ''}: hangisi yalan?</h2>
-      ${(g.cards || []).map((c, i) => `<button type="button" class="pg-stmt ${result ? (c.lie ? 'lie' : 'true') : ''} ${g.vote === i ? 'picked' : ''}" ${result || w.me || g.vote !== null ? 'disabled' : ''} onclick="pgVote(${i})">${result ? (c.lie ? '🤥 ' : '✅ ') : ''}${esc(c.t)}${result && c.voters.length ? ` <small>· ${c.voters.map(esc).join(', ')}</small>` : ''}</button>`).join('')}
-      <p class="mu">${result ? 'Sıradakine geçiliyor…' : w.me ? 'Arkadaşların tahmin ediyor. Belli etme!' : g.vote !== null ? 'Cevabın alındı.' : 'Yalan olduğunu düşündüğüne dokun.'} · ${g.voteCount} oy</p></div>`;
+    return `<div class="card pop"><p class="mu">${g.index}/${g.total}</p><h2>${esc(w.av)} ${esc(w.n)}${w.me ? ' (sen)' : ''}: hangisi ${find}?</h2>
+      ${(g.cards || []).map((c, i) => `<button type="button" class="pg-stmt ${result ? (c.lie !== inv ? 'lie' : 'true') : ''} ${g.vote === i ? 'picked' : ''}" ${result || w.me || g.vote !== null ? 'disabled' : ''} onclick="pgVote(${i})">${result ? (c.lie !== inv ? '🤥 ' : '✅ ') : ''}${esc(c.t)}${result && c.voters.length ? ` <small>· ${c.voters.map(esc).join(', ')}</small>` : ''}</button>`).join('')}
+      <p class="mu">${result ? 'Sıradakine geçiliyor…' : w.me ? 'Arkadaşların tahmin ediyor. Belli etme!' : g.vote !== null ? 'Cevabın alındı.' : `${inv ? 'Doğru' : 'Yalan'} olduğunu düşündüğüne dokun.`} · ${g.voteCount} oy</p></div>`;
   }
 
   /* ---------- Tanıma oyunları (kar efektli) ---------- */
@@ -270,9 +271,9 @@
     return `<div class="card pop pg-stack">${who}${clue}${dial(g, canMove)}${under}</div>${done ? rows(s) : ''}`;
   }
 
-  window.PARTY_GAMES = ['ibre', 'tanima', 'kimyazdi', 'uyum', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru'];
+  window.PARTY_GAMES = ['ibre', 'tanima', 'kimyazdi', 'uyum', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'ikiyanlis'];
   window.playParty = s => {
-    const g = s.party, title = { ibre: 'İbre Nerede?', tanima: 'Beni Ne Kadar Tanıyorsun?', kimyazdi: 'Kim Yazdı?', uyum: 'İkili Uyum', ansiklopedi: 'Sahte Ansiklopedi', bomba: 'Kelime Bombası', ikiharf: 'İki Harf Bir Ünlü', isimsehir: 'İsim Şehir', haritabul: 'Haritada Bul', ikidogru: 'İki Doğru Bir Yalan' }[s.game];
+    const g = s.party, title = { ibre: 'İbre Nerede?', tanima: 'Beni Ne Kadar Tanıyorsun?', kimyazdi: 'Kim Yazdı?', uyum: 'İkili Uyum', ansiklopedi: 'Sahte Ansiklopedi', bomba: 'Kelime Bombası', ikiharf: 'İki Harf Bir Ünlü', isimsehir: 'İsim Şehir', haritabul: 'Haritada Bul', ikidogru: 'İki Doğru Bir Yalan', ikiyanlis: 'İki Yanlış Bir Doğru' }[s.game];
     const head = s.game === 'bomba' ? `${mixBanner(s)}<div class="mu">Tur ${s.round}/${s.cfg.rounds || '∞'} · ${title}</div>` : specialHeader(s, title);
     if (!g) return `${head}<div class="card msg">⏳ Hazırlanıyor…</div>`;
     const key = `${s.code}:${s.round}:${s.game}:${g.name || g.letter || ''}`;

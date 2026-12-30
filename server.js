@@ -403,14 +403,15 @@ const laser = require('./laser');
 const duel321 = require('./duel321');
 const routeGame = require('./route-game');
 const party = require('./party-games');
+const ybBank = require('./data/yilbasi-bank');
 const puanlama = require('./puanlama');
 const extras = require('./extras');
 const { setTimeout, clearTimeout } = require('./room-clock');
-const MIX_ALLOWED = new Set(['ibre', 'tanima', 'kimyazdi', 'uyum', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'bizim', 'rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
+const MIX_ALLOWED = new Set(['ibre', 'tanima', 'kimyazdi', 'uyum', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'ikiyanlis', 'bizim', 'rota', 'tf', 'closest', 'priceguess', 'comparison', 'celebrityage', 'careerpath', 'quiz', 'liar', 'wyr', 'ml', 'emoji', 'song', 'songburst', 'film', 'pixel', 'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks', 'guessarena']);
 const MIX_FORBIDDEN = new Set(['quoridor', 'quoridor4', 'codenames', 'werewolf', 'imposter', 'tabu']);
 const ALL_GAMES = new Set([
   'quoridor', 'quoridor4',
-  'ibre', 'tanima', 'kimyazdi', 'uyum', 'duel321', 'rota', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'bizim',
+  'ibre', 'tanima', 'kimyazdi', 'uyum', 'duel321', 'rota', 'ansiklopedi', 'bomba', 'ikiharf', 'isimsehir', 'haritabul', 'ikidogru', 'ikiyanlis', 'bizim',
   'tf', 'closest', 'priceguess', 'comparison', 'guessarena', 'quiz', 'liar', 'wyr', 'ml', 'emoji',
   'codenames', 'werewolf', 'imposter', 'song', 'songburst', 'film', 'pixel', 'logo', 'celebrity', 'celebritytr', 'celebrityworld', 'celebmerge', 'footballer', 'clublogo', 'flag', 'universe', 'yks',
   'wordle', 'kelimelik', 'bagdastirici', 'palavra', 'survey', 'nadir', 'bigger', 'animation', 'records', 'proverb', 'quote', 'plate', 'uniqueanswer', 'shadetile', 'mastermind', 'lightsout', 'smallestunique', 'locationmemory', 'lasermirrors', 'fillvessel', 'timefeel', 'needlestop', 'different', 'tabu', 'auction', 'celebrityage', 'careerpath', 'battleship'
@@ -1411,7 +1412,7 @@ function startRound(r) {
     const item = pickNonRepeating(pool, gameId, r.usedKeys);
     r.q = { t: item.t, o: item.o, v: item.v, x: item.x || '', c: item.c || '' };
   } else if (gameId === 'tf') {
-    const item = pickNonRepeating(byCat(filterByDiff(bank.TF_BANK, diff), r), 'tf', r.usedKeys);
+    const item = pickNonRepeating((r.cfg.preset === 'Yılbaşı' ? ybBank.tf : byCat(filterByDiff(bank.TF_BANK, diff), r)), 'tf', r.usedKeys);
     r.q = { t: item.t, o: ['Doğru', 'Yanlış'], v: item.v ? 0 : 1, x: item.x, c: item.c, u: '' };
   } else if (gameId === 'celebrityage') {
     const people=[
@@ -1452,20 +1453,20 @@ function startRound(r) {
     const item = pickNonRepeating(COMPARISON_BANK, 'comparison', r.usedKeys);
     r.q = { t: item.t, o: item.o, v: item.v, x: item.x, c: 'Kıyaslama' };
   } else if (gameId === 'quiz') {
-    const item = pickNonRepeating(openPool(r, byCat(filterByDiff(bank.QUIZ_BANK, diff), r)), 'qz', r.usedKeys);
+    const item = pickNonRepeating(openPool(r, (r.cfg.preset === 'Yılbaşı' ? ybBank.quiz : byCat(filterByDiff(bank.QUIZ_BANK, diff), r))), 'qz', r.usedKeys);
     r.q = { t: item.t, o: item.o, v: item.v, x: item.x, c: item.c, u: '' };
   } else if (gameId === 'liar') {
     const item = pickNonRepeating(byCat(filterByDiff(bank.LIAR_BANK, diff), r), 'lr', r.usedKeys);
     r.q = { t: item.t, o: item.o, v: item.v, x: item.x, c: item.c, u: '' };
   } else if (gameId === 'wyr') {
-    const item = pickNonRepeating(byCat(filterByDiff(bank.WYR_BANK, diff), r), 'wr', r.usedKeys);
+    const item = pickNonRepeating((r.cfg.preset === 'Yılbaşı' ? ybBank.wyr : byCat(filterByDiff(bank.WYR_BANK, diff), r)), 'wr', r.usedKeys);
     r.q = { t: item.t, o: item.o, v: null, x: item.x, c: item.c, u: '' };
   } else if (gameId === 'ml') {
-    const item = pickNonRepeating(byCat(filterByDiff(bank.ML_BANK, diff), r), 'ml', r.usedKeys);
+    const item = pickNonRepeating((r.cfg.preset === 'Yılbaşı' ? ybBank.ml : byCat(filterByDiff(bank.ML_BANK, diff), r)), 'ml', r.usedKeys);
     const opts = [...r.players.values()].map(p => `${p.av} ${p.name}`);
     r.q = { t: item.t, o: opts.length ? opts : ['Oyuncu 1', 'Oyuncu 2'], v: null, x: item.x, c: item.c, u: '' };
   } else if (gameId === 'emoji') {
-    const item = pickNonRepeating(byCat(filterByDiff(bank.EMOJI_BANK, diff), r), 'em', r.usedKeys);
+    const item = pickNonRepeating((r.cfg.preset === 'Yılbaşı' ? ybBank.emoji : byCat(filterByDiff(bank.EMOJI_BANK, diff), r)), 'em', r.usedKeys);
     r.q = { t: item.t, v: item.x, a: item.a, x: `Cevap: ${item.x}`, c: item.c, u: '' };
   } else if (gameId === 'yks') {
     const item = pickNonRepeating(openPool(r, byCat(filterByDiff(yksBank, diff), r)), 'yks', r.usedKeys);
@@ -2927,7 +2928,7 @@ function setupSocket(s) {
       filmFilter: sanitizeFilmFilter(c.filmFilter),
       wordLength: clamp(c.wordLength, 4, 7, 5),
       kelimeCategory: ['Tümü','İsim','Şehir','Ülke','Film','Sanatçı','Nesne'].includes(c.kelimeCategory) ? c.kelimeCategory : 'Tümü',
-      preset: c.mixMode && c.preset === 'Çağrı Ergun' ? c.preset : '',
+      preset: c.mixMode && ['Çağrı Ergun', 'Yılbaşı'].includes(c.preset) ? c.preset : '',
       answerMode: answerMode.normMode(c.answerMode),
       daily: Boolean(c.daily),
       dailyKey: /^\d{4}-\d{1,2}-\d{1,2}$/.test(String(c.dailyKey || '')) ? String(c.dailyKey) : '',
@@ -3405,7 +3406,7 @@ function setupSocket(s) {
   s.on('answer', v => {
     const [r, p] = me(s);
     if (!r || r.phase !== 'question') return;
-    if (['codenames', 'werewolf', 'imposter', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'ansiklopedi', 'bomba', 'ikiharf', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4', 'tanima', 'kimyazdi', 'uyum', 'ibre'].includes(r.game)) return;
+    if (['codenames', 'werewolf', 'imposter', 'rota', 'isimsehir', 'haritabul', 'ikidogru', 'ikiyanlis', 'ansiklopedi', 'bomba', 'ikiharf', 'wordle', 'palavra', 'tabu', 'quoridor', 'quoridor4', 'tanima', 'kimyazdi', 'uyum', 'ibre'].includes(r.game)) return;
 
     if (r.game === 'duel321') {
       const guess = clean(v, 60);
