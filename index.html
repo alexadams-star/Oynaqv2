@@ -406,6 +406,7 @@ button.startbar{animation:sbglow 2.6s ease-in-out infinite}
 @keyframes d3n{0%{opacity:0;transform:scale(1.6)}20%,80%{opacity:1;transform:none}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.lz-ray{animation:none}}
 .brand{font-size:clamp(56px,18vw,104px);font-weight:950;line-height:1.1;letter-spacing:-.03em;background:linear-gradient(90deg,#ff4fa3,#ffd23f,#2ee6d6);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.form-visible button.startbar{visibility:hidden}
 button.startbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;display:block;width:min(92%,390px);min-height:48px;margin:12px auto 0;padding:10px 16px;border:0;border-radius:999px;font-size:16px;font-weight:900;letter-spacing:.2px;color:#1b0b2e;background:linear-gradient(90deg,#ffd23f,#ff8a3d);box-shadow:0 7px 18px #0007}
 </style>
 <link rel="stylesheet" href="/siklar.css">
@@ -856,7 +857,7 @@ const amHint = () => {
 };
 const K = { ibre: 'num', tanima: 'opt', kimyazdi: 'txt', uyum: 'opt', bizim: 'opt', ansiklopedi: 'txt', bomba: 'txt', ikiharf: 'txt', isimsehir: 'txt', haritabul: 'opt', ikidogru: 'opt', ikiyanlis: 'opt', rota: 'txt', duel321: 'txt', celebrityage: 'num', careerpath: 'txt', uniqueanswer: 'txt', shadetile: 'opt', mastermind: 'txt', lightsout: 'txt', smallestunique: 'num', locationmemory: 'opt', lasermirrors: 'opt', fillvessel: 'num', timefeel: 'num', needlestop: 'num', different: 'txt', guessarena: 'num', closest: 'num', priceguess: 'num', comparison: 'opt', emoji: 'txt', song: 'opt', songburst: 'opt', film: 'txt', pixel: 'txt', kelimelik: 'txt', bagdastirici: 'txt', yks: 'opt', nadir: 'opt', tabu: 'txt', bigger: 'opt', animation: 'opt', records: 'opt' };
 const AVATARS = ['🦊','🐼','🐸','🦄','🐙','🐯','🐵','🦁','🐨','🐧','🐲','🐺','🐹','🐻','🐰','🦋','🐢','🐬','🦖'];
-let selectedAvatar = (()=>{try{return localStorage.getItem('avatar')||'🦊'}catch(e){return '🦊'}})();
+let selectedAvatar = (()=>{const rnd=AVATARS[Math.floor(Math.random()*AVATARS.length)];try{return localStorage.getItem('avatar')||rnd}catch(e){return rnd}})();
 function chooseAvatar(a){selectedAvatar=a;try{localStorage.setItem('avatar',a)}catch(e){};draw();}
 
 const urlCode = new URLSearchParams(location.search).get('oda') || '';
@@ -1102,7 +1103,7 @@ const filmSwap = el => {
 };
 const filmUI = q => {
   if (q.loading) return '<div class="card fg-loading"><div class="mu">🎞️ Sahne hazırlanıyor…</div><div class="skeleton" style="height:210px;border-radius:14px"></div></div>';
-  if (q.skipped) return `<div class="card fg-warn">⚠️ ${esc(q.t)}<div class="mu">${esc(q.x)}</div></div>`;
+  if (q.skipped) return `<div class="card fg-warn">${esc(q.t)}<div class="mu">${esc(q.x)}</div></div>`;
   const f = q.film;
   if (!f || !f.frames || !f.frames.length) return '<div class="card mu">Bu tur için kare bulunamadı. Yeni tur hazırlanıyor.</div>';
   const done = Boolean(f.answer);
@@ -1570,6 +1571,13 @@ function home() {
   ${gameCardsHTML(false)}
   <button type="button" class="startbar" onclick="startFromBottom()">▶ Oyunu başlat</button>`;
 }
+// Yüzen düğme yalnızca oda oluşturma formu yukarıda kaldıktan sonra görünür.
+function syncStartbar() {
+  const go = document.querySelector('#app .pf-go');
+  document.body.classList.toggle('form-visible', Boolean(go && go.getBoundingClientRect().bottom > 0));
+}
+addEventListener('scroll', syncStartbar, { passive: true });
+addEventListener('resize', syncStartbar);
 function startFromBottom() {
   const n = $('nm');
   if (n && !n.value.trim()) { n.scrollIntoView({ behavior: 'smooth', block: 'center' }); n.focus({ preventScroll: true }); return; }
@@ -2859,6 +2867,7 @@ function draw() {
     requestAnimationFrame(() => { app.style.minHeight = ''; });
   }
   timePodium();
+  syncStartbar();
   tick();
   watchShift(!same);
 }

@@ -1488,6 +1488,7 @@ function startRound(r) {
     party.start(r, gameId);
   } else if (gameId === 'bizim') {
     r.q = extras.question(r);
+    if (r.q.skipped) { sec = 6; r.activeSec = sec; r.deadline = Date.now() + sec * 1000; }
   } else if (gameId === 'rota') {
     r.route = routeGame.create(r.cfg.cats, diff, r.usedKeys);
     r.q = { t: 'Rotayı tamamla', c: r.route.cat };
@@ -1844,14 +1845,14 @@ function reveal(r) {
     const G = r.gk;
     const all = activePlayers(r).map(p => {
       const a = r.ans.get(akey(r, p));
-      const v = a ? a.v : G.draft.get(p.id) || G.ref;
-      return { p, v, t: a ? a.t : Infinity, ratio: Math.max(v, G.v) / Math.min(v, G.v) };
-    }).sort((a, b) => a.ratio - b.ratio || a.t - b.t);
+      const own = a ? a.v : G.draft.get(p.id), v = own || G.ref;
+      return { p, v, missed: !own, t: a ? a.t : Infinity, ratio: Math.max(v, G.v) / Math.min(v, G.v) };
+    }).sort((a, b) => a.missed - b.missed || a.ratio - b.ratio || a.t - b.t);
     all.forEach((x, i) => {
-      const best = i === 0 && all.length > 1;
-      const pts = gozKarari.points(x.ratio) * (q.final ? 2 : 1) + (best ? 10 : 0);
+      const best = i === 0 && all.length > 1 && !x.missed;
+      const pts = x.missed ? 0 : gozKarari.points(x.ratio) * (q.final ? 2 : 1) + (best ? 10 : 0);
       givePoints(r, x.p, pts);
-      rows.push({ pid: x.p.id, n: x.p.name, av: x.p.av, v: x.v, ratio: x.ratio, best, pts });
+      rows.push({ pid: x.p.id, n: x.p.name, av: x.p.av, v: x.v, ratio: x.ratio, missed: x.missed, best, pts });
     });
     revVal = G.v; revExtra = G.x;
   } else if (g === 'different') {
@@ -2114,6 +2115,7 @@ function reveal(r) {
   }
 
   if (q.am === 'open' && !['song', 'songburst', 'film'].includes(g)) { cnt = null; revVal = answerMode.displayAnswer(g, q); } // şıksız tur: yüzde çubuğu yok, doğru cevap yazıyla gösterilir
+  if (q.skipped) { revVal = null; revExtra = ''; }
   const got = puanlama.normalize(r, g, q, rows, before);
   rows.sort((a, b) => b.pts - a.pts);
   awards.track(r, rows, g);
@@ -3028,6 +3030,7 @@ function setupSocket(s) {
 
     const reqGame = ALL_GAMES.has(c.game) ? c.game : 'tf';
     const playerCount = r.players.size;
+    if (reqGame === 'bizim' && !r.mix && !(r.custom && r.custom.length)) return s.emit('toast', 'Önce lobideki “Kendi sorunu ekle” bölümünden en az bir soru ekleyin.');
     if (reqGame === 'auction' && playerCount !== 2) return s.emit('toast', 'Açık Artırma tam 2 oyuncuyla oynanır.');
     if (reqGame === 'ansiklopedi' && playerCount < 2) return s.emit('toast', 'Sahte Ansiklopedi en az 2 oyuncuyla oynanır.');
     if (reqGame === 'bomba' && playerCount < 2) return s.emit('toast', 'Kelime Bombası en az 2 oyuncuyla oynanır.');

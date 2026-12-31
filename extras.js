@@ -78,7 +78,7 @@ function remove(r, p, id) {
 const customView = (r, p) => (r.custom || []).map(q => ({ id: q.id, byName: q.byName, t: q.by === p.id ? q.t : null, can: q.by === p.id || r.host === p.id }));
 function question(r) {
   const list = r.custom || [];
-  if (!list.length) return { t: 'Henüz soru eklenmedi. Lobideki “Kendi sorunu ekle” bölümünden ekleyin.', o: ['Tamam'], v: 0, c: 'Bizim Sorular', u: '', x: '' };
+  if (!list.length) return { t: 'Henüz soru eklenmedi. Lobideki “Kendi sorunu ekle” bölümünden ekleyin.', o: [], c: 'Bizim Sorular', u: '', x: '', skipped: true };
   r.usedKeys = r.usedKeys || new Set();
   let fresh = list.filter(q => !r.usedKeys.has('own:' + q.id));
   if (!fresh.length) fresh = list;

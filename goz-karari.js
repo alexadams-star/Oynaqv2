@@ -21,7 +21,7 @@
     const shape = (o, d, cx, fill) => `<svg x="${cx - d[0] * k / 2}" y="${base - d[1] * k}" width="${d[0] * k}" height="${d[1] * k}" viewBox="${o.viewBox}" preserveAspectRatio="none" overflow="visible"><path d="${o.svgPath}" fill="${fill}" fill-rule="evenodd"/></svg>`;
     const frame = (v, color, label, i, cls = '') => { const d = size(tar, v), x = tx - d[0] * k / 2, y = base - d[1] * k; return `<g class="${cls}"><rect x="${x}" y="${y}" width="${d[0] * k}" height="${d[1] * k}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="6 4"/><text x="${x + 2}" y="${Math.max(12, y - 3) + i * 11}" fill="${color}" font-size="10">${label}</text></g>`; };
     return shape(ref, R, rx, '#93c5fd') + shape(tar, T, tx, '#fbbf24')
-      + rows.filter(r => r.pid !== me.id).map((r, i) => frame(r.v, '#a7f3d0', esc(r.n), i)).join('')
+      + rows.filter(r => r.pid !== me.id && !r.missed).map((r, i) => frame(r.v, '#a7f3d0', esc(r.n), i)).join('')
       + (rev ? frame(S.rev.v, '#ff2fd0', 'Gerçek: ' + fmt(S.rev.v), 0, 'gk-true') : '')
       + `<line x1="0" x2="360" y1="${base}" y2="${base}" stroke="#64748b"/>`;
   }
@@ -54,7 +54,7 @@
     if (!rev) h += `<input type="range" id="gkSlider" min="-1000" max="1000" aria-label="Boyut" ${s.mine ? 'disabled' : ''} oninput="gkSlide(+this.value)">
       <button class="o" ${s.mine ? 'disabled' : ''} onclick="gkLock()">${s.mine ? 'Kilitlendi' : 'Tahmini Kilitle'}</button>
       <p class="mu">Sürükle, iki parmakla aç kapat veya kaydırıcıyı kullan.</p></div>`;
-    else h += `<p>💡 ${esc(s.rev.x)}</p></div><div class="card">${s.rev.rows.map(r => `<div class="pl"><span class="av">${r.av}</span><b>${esc(r.n)}${r.best ? ' 🎯 En yakın' : ''}</b><span class="mu">${fmt(r.v)} (${r.ratio.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} kat sapma)</span><b style="flex:none">+${r.pts}</b></div>`).join('')}</div>`;
+    else h += `<p>💡 ${esc(s.rev.x)}</p></div><div class="card">${s.rev.rows.map(r => `<div class="pl"><span class="av">${r.av}</span><b>${esc(r.n)}${r.best ? ' 🎯 En yakın' : ''}</b><span class="mu">${r.missed ? 'Tahmin yok' : `${fmt(r.v)} (${r.ratio.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} kat sapma)`}</span><b style="flex:none">+${r.pts}</b></div>`).join('')}</div>`;
     return h + (s.host === s.me ? `<button class="x" onclick="sock.emit('stop')">Oyunu bitir</button>` : '');
   };
 

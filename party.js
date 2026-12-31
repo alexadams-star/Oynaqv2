@@ -37,7 +37,7 @@
 @keyframes tnFall{to{transform:translate(30px,108vh) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#tnSnow{display:none}}
 </style>`);
-  const rows = s => `<div class="card">${((s.rev && s.rev.rows) || []).map(x => `<div class="pl"><b>${esc(x.n)}</b><span>${esc(x.v)}</span><b>+${x.pts}</b></div>`).join('')}</div>`;
+  const rows = s => `<div class="card">${((s.rev && s.rev.rows) || []).map(x => `<div class="pl"><b>${esc(x.n)}</b><span>${esc(x.v)}</span><b>+${x.pts}</b></div>`).join('') || '<p class="mu">Bu turda puan alan olmadı.</p>'}</div>`;
   let roundKey = '';
 
   /* ---------- İsim Şehir ---------- */
