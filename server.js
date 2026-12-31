@@ -315,7 +315,7 @@ bank.EMOJI_BANK.push(
  {d:'medium',c:'Oyun',t:'🪂🏝️🔫',a:['PUBG','PlayerUnknown’s Battlegrounds'],x:'PUBG'},
  {d:'easy',c:'Genel Kültür',t:'🌍7️⃣🌊',a:['Dünyanın yedi harikası','Yedi Harika'],x:'Dünyanın Yedi Harikası'},
  {d:'medium',c:'Genel Kültür',t:'🕰️🔙⏳',a:['Zaman yolculuğu'],x:'Zaman yolculuğu'},
- {d:'medium',c:'Şarkı',t:'🌙👀',a:['Aylardan Mayıs','Ay Işığı'],x:'Ay Işığı'},
+ {d:'medium',c:'Şarkı',t:'🌙👀',a:['Ay Işığı'],x:'Ay Işığı'},
  {d:'hard',c:'Şarkı',t:'🧊🔥',a:['Ice Ice Baby'],x:'Ice Ice Baby'},
  {d:'medium',c:'Şarkı',t:'🧍‍♀️🚫🧍‍♂️',a:['No Scrubs'],x:'No Scrubs'},
  {d:'hard',c:'Şarkı',t:'🛣️➡️😇',a:['Highway to Hell'],x:'Highway to Hell'},
@@ -395,6 +395,14 @@ bank.EMOJI_BANK = bank.EMOJI_BANK.map(item => {
   return { ...item, t: [existing, ...add].filter(Boolean).join(' ') };
 });
 
+// Birebir yinelenen sorular (aynı metin, şık ve cevap) havuzda iki kat ağırlık almasın; ilk kayıt kalır.
+for (const key of ['TF_BANK', 'QUIZ_BANK', 'CLOSEST_BANK', 'EMOJI_BANK', 'WYR_BANK', 'ML_BANK']) {
+  const seen = new Set();
+  bank[key] = bank[key].filter(q => { const id = JSON.stringify([q.t, q.o, q.v, q.a]); return seen.has(id) ? false : Boolean(seen.add(id)); });
+}
+// Cevabı aynı olan emoji bilmeceleri, havuz bitmeden ikinci kez sorulmasın (içerik silinmez).
+bank.EMOJI_BANK = bank.EMOJI_BANK.map(q => ({ ...q, id: 'emoji:' + foldEmojiTitle((q.a && q.a[0]) || q.x || q.t) }));
+
 
 const PORT = process.env.PORT || 3000;
 const visitors = require('./visitors');
@@ -422,13 +430,13 @@ const CULTURAL_GAMES = {
   proverb: [
     {t:'Damlaya damlaya ___ olur.',o:['göl','deniz','ırmak','pınar'],v:0,x:'Damlaya damlaya göl olur.'},
     {t:'Acele işe ___ karışır.',o:['şeytan','kader','şans','kaza'],v:0,x:'Acele işe şeytan karışır.'},
-    {t:'Sakla samanı, gelir ___.',o:['zamanı','baharı','hasadı','kış günü'],v:3,x:'Sakla samanı, gelir zamanı.'},
+    {t:'Sakla samanı, gelir ___.',o:['zamanı','baharı','hasadı','kış günü'],v:0,x:'Sakla samanı, gelir zamanı.'},
     {t:'Komşu komşunun ___ muhtaçtır.',o:['külüne','suyuna','ekmeğine','sesine'],v:0,x:'Komşu komşunun külüne muhtaçtır.'},
     {t:'Ne ekersen ___ biçersin.',o:['onu','onu da','sonra','bugün'],v:0,x:'Ne ekersen onu biçersin.'}
   ],
   quote: [
     {t:'“Benim adım Hıdır, elimden gelen budur.” sözü hangi Yeşilçam komedi geleneğiyle özdeşleşmiştir?',o:['Kemal Sunal filmleri','Hababam Sınıfı','Şener Şen dramları','Tarık Akan filmleri'],v:0,x:'Kemal Sunal komedileri'},
-    {t:'“Eşkıya dünyaya hükümdar olmaz” hangi filmle bilinir?',o:['Eşkıya','Züğürt Ağa','Muhsin Bey','Çöpçüler Kralı'],v:0,x:'Eşkıya (1996)'},
+    {t:'“Eşkıya” (1996) filminde Baran karakterini kim canlandırır?',o:['Kemal Sunal','Şener Şen','Tarık Akan','Kadir İnanır'],v:1,x:'Baran’ı Şener Şen canlandırır.'},
     {t:'“Bana bir masal anlat baba” repliği hangi dizinin jeneriğiyle hatırlanır?',o:['İkinci Bahar','Süper Baba','Bizimkiler','Mahallenin Muhtarları'],v:1,x:'Süper Baba'},
     {t:'“Avrupa Yakası”nda Burhan Altıntop karakterini kim canlandırır?',o:['Engin Günaydın','Ata Demirer','Gülse Birsel','Hale Caneroğlu'],v:0,x:'Engin Günaydın'}
   ],
@@ -522,6 +530,7 @@ const allDone = r => {
   if (r.game === 'codenames' && r.cn) {
     return false;
   }
+  if (r.game === 'werewolf') return false; // aşamaları kendi süresi ve oylaması ilerletir
   return act.every(p => r.ans.has(akey(r, p)));
 };
 const me = s => {
@@ -1274,6 +1283,7 @@ function answerByMode(r, p, k, v, s) {
 
 function startRound(r) {
   r.paused = null;
+  r.startedAt = 0; // yalnızca Tabu yazar; eski değer sonraki oyunların hız bonusunu bozmasın
   clearTimeout(r.timer);
   const gameId = getActiveGameId(r);
   r.game = gameId;
@@ -1602,7 +1612,7 @@ async function startVisualRound(r, gameId, sec, diff) {
       else return;
     }
     if (!pair) {
-      r.q = { t: 'Bu tur için iki ünlünün görseli bulunamadı; sonraki tura geçiliyor.', o: ['Tamam', 'Geç'], v: 0, c: 'Görsel kaynağı' };
+      r.q = { t: 'Bu tur için iki ünlünün görseli bulunamadı; sonraki tura geçiliyor.', o: [], c: 'Görsel kaynağı', skipped: true };
       push(r); r.timer = setTimeout(() => reveal(r), 1500); return;
     }
     const used = new Set([pair.first.id, pair.second.id]);
@@ -1619,7 +1629,7 @@ async function startVisualRound(r, gameId, sec, diff) {
     const correctLabel = `${pair.first.answer} + ${pair.second.answer}`;
     const labels = shuffle([...new Set([correctLabel, ...pairs.slice(1).map(x => `${x[0]} + ${x[1]}`)])]).slice(0, 4);
     if (labels.length < 4) {
-      r.q = { t: 'Yeterli farklı ünlü seçeneği bulunamadı; sonraki tura geçiliyor.', o: ['Tamam', 'Geç'], v: 0, c: 'Seçenek havuzu' };
+      r.q = { t: 'Yeterli farklı ünlü seçeneği bulunamadı; sonraki tura geçiliyor.', o: [], c: 'Seçenek havuzu', skipped: true };
       push(r); r.timer = setTimeout(() => reveal(r), 1500); return;
     }
     // Seçeneklerden tam olarak bir ünlüyü içerenler yarım puan alır.
@@ -1646,7 +1656,7 @@ async function startVisualRound(r, gameId, sec, diff) {
     }
   }
   if (!item || (gameId !== 'universe' && !image)) {
-    r.q = { t: 'Bu tur için görsel yüklenemedi; sonraki tura geçiliyor.', o: ['Tamam', 'Geç'], v: 0, c: 'Görsel kaynağı' };
+    r.q = { t: 'Bu tur için görsel yüklenemedi; sonraki tura geçiliyor.', o: [], c: 'Görsel kaynağı', skipped: true };
     push(r); r.timer = setTimeout(() => reveal(r), 1800); return;
   }
   if (gameId === 'universe') {
@@ -1661,7 +1671,7 @@ async function startVisualRound(r, gameId, sec, diff) {
       if (gender) candidates = candidates.filter(x => personGender(x) === gender);
       // Do not show mixed-gender or generic filler options. Try another person if this pool is too small.
       if (candidates.length < 3) {
-        r.q = { t: 'Bu tur için yeterli tutarlı seçenek bulunamadı; sonraki tura geçiliyor.', o: ['Tamam', 'Geç'], v: 0, c: 'Seçenek havuzu' };
+        r.q = { t: 'Bu tur için yeterli tutarlı seçenek bulunamadı; sonraki tura geçiliyor.', o: [], c: 'Seçenek havuzu', skipped: true };
         push(r); r.timer = setTimeout(() => reveal(r), 1500); return;
       }
     }
@@ -2042,7 +2052,7 @@ function reveal(r) {
     rows = L.map(x => {
       const rk = ds.indexOf(x.d);
       const base = rk === 0 ? 200 : rk === 1 ? 120 : rk === 2 ? 70 : 25;
-      const speed = Math.max(0, Math.round(60 * (1 - (x.a.t - r.startedAt || 0) / Math.max(1, (r.activeSec || 20) * 1000))));
+      const speed = speedBonus(r, x.a, 60);
       const pts = base + speed;
       if (x.k[0] === 't') {
         const tm = r.teams[+x.k.slice(1)];
@@ -2292,16 +2302,25 @@ function leave(r, p) {
   } else if (r.host === p.id) r.host = r.owner;
   if (r.game === 'tabu' && r.tabu && r.phase === 'question') { tabu.onLeave(r, p); return; }
   if (r.game === 'tombala' && r.tombala && r.phase === 'question') { tombala.onLeave(r, p); return; }
+  if (r.game === 'werewolf' && r.ww && r.phase === 'question' && r.ww.subPhase !== 'ended') {
+    r.ww.votes.delete(p.id);
+    r.ww.nightActions.wolfVotes.delete(p.id);
+    if (checkWerewolfWin(r)) return;
+  }
   if (r.phase === 'question' && allDone(r)) reveal(r);
   else push(r);
 }
 
 function addPlayer(r, name, s, avatar) {
   const used = new Set([...r.players.values()].map(p => p.av));
+  const taken = new Set([...r.players.values()].map(x => x.name.toLocaleLowerCase('tr-TR')));
+  const base = clean(name, 12) || 'Oyuncu';
+  let unique = base;
+  for (let i = 2; taken.has(unique.toLocaleLowerCase('tr-TR')); i++) unique = base.slice(0, 11 - String(i).length).trim() + ' ' + i;
   const p = {
     id: 'p' + ++r.seq,
     key: crypto.randomBytes(12).toString('hex'),
-    name: clean(name, 12) || 'Oyuncu',
+    name: unique,
     av: AV.includes(avatar) ? avatar : (AV.find(a => !used.has(a)) || '🎉'),
     sid: s.id,
     on: true,
@@ -2364,7 +2383,7 @@ function buildView(r, p) {
       ready: x.ready,
       on: x.on,
       bot: Boolean(x.bot),
-      done: r.phase === 'question' && r.ans && r.ans.has(akey(r, x))
+      done: r.phase === 'question' && r.game !== 'werewolf' && r.ans && r.ans.has(akey(r, x)) // gece hamlesi rolü açık etmesin
     })),
     left: r.phase === 'question' ? (r.paused ? r.paused.left : Math.max(0, r.deadline - Date.now())) : 0,
     paused: Boolean(r.paused),
@@ -2508,7 +2527,7 @@ function buildView(r, p) {
         nextAt: r.q.nextAt || 0,
         totalScenes: r.q.scenes.length,
         unlockedScenes: r.q.scenes.slice(0, idx + 1),
-        x: r.q.x || ''
+        x: r.phase === 'reveal' ? (r.q.x || '') : ''
       };
     } else if (['logo','celebrity','celebritytr','celebrityworld','celebmerge','footballer','clublogo','flag','universe'].includes(r.game) && r.q && r.q.loading) {
       base.q = { t: r.q.t, c: r.q.c || '', loading: true };
@@ -2555,7 +2574,7 @@ function buildView(r, p) {
       if(r.game==='timefeel'&&r.timefeel){const tf=r.timefeel,mine=r.ans.get(p.id);base.timefeel={target:tf.target,submitted:Boolean(mine),myMs:r.phase==='reveal'&&mine?mine.v:null,marks:r.phase==='reveal'?(tf.marks||[]):null};}
       if(r.game==='needlestop'&&r.needlestop){const nd=r.needlestop,mine=r.ans.get(p.id);base.needlestop={center:nd.center,half:nd.half,speed:nd.speed,dir:nd.dir,start:nd.start,submitted:Boolean(mine),myAngle:r.phase==='reveal'&&mine?timeGames.angleAt(nd,mine.v):null,marks:r.phase==='reveal'?(nd.marks||[]):null};}
     } else if (r.q) {
-      base.q = { t: r.q.t, o: r.q.o, c: r.q.c, u: r.q.u || '', x: r.q.x || '' };
+      base.q = { t: r.q.t, o: r.q.o, c: r.q.c, u: r.q.u || '', x: r.phase === 'reveal' ? (r.q.x || '') : '' };
     }
     // Cevap şekli: şıksız turda şıklar gizlenir; şıklı turda yazarak oynanan oyuna 4 şık eklenir.
     if (base.q && r.q && r.q.am && !r.q.loading && !r.q.skipped) {
@@ -2591,22 +2610,24 @@ function push(r) {
 }
 
 const partial = (full, g) => g.length >= Math.max(4, Math.ceil(full.length * 0.5)) && full.includes(g);
+// Kısa cevaplar (ör. "Arı") başka bir kelimenin içinde geçince doğru sayılmasın: ayrı kelime olmalı.
+const guessHas = (guess, x) => Boolean(x) && (x.length < 5 ? (' ' + guess + ' ').includes(' ' + x + ' ') : guess.includes(x));
 function checkTextGuessMatch(gameId, q, rawText) {
   const guess = norm(rawText);
   if (!guess) return false;
   if (gameId === 'careerpath') return (q.answers||[]).some(ans=>{const x=norm(ans);return guess===x||(' '+guess+' ').includes(' '+x+' ')||(x.length>=6&&partial(x,guess));});
   if (gameId === 'emoji') {
-    return (q.a || []).some(ans => { const x = norm(ans); return guess.includes(x) || partial(x, guess); });
+    return (q.a || []).some(ans => { const x = norm(ans); return guessHas(guess, x) || partial(x, guess); });
   }
   if (gameId === 'song' || gameId === 'songburst') {
     const t = norm(q.title);
     const a = norm(q.artist);
-    return (t && (guess.includes(t) || partial(t, guess))) || (guess.includes(a) && guess.length > a.length + 2);
+    return (t && (guessHas(guess, t) || partial(t, guess))) || (guessHas(guess, a) && guess.length > a.length + 2);
   }
   if (gameId === 'film') return filmGame.isCorrect(q.answers, rawText);
   if (gameId === 'tabu') return (q.answers || []).some(ans => { const x = norm(ans); return x && (guess === x || guess.includes(x) || partial(x, guess)); });
   if (gameId === 'pixel') {
-    return (q.answers || []).some(ans => { const x = norm(ans); return x && (guess.includes(x) || partial(x, guess)); });
+    return (q.answers || []).some(ans => { const x = norm(ans); return x && (guessHas(guess, x) || partial(x, guess)); });
   }
   if (gameId === 'kelimelik') { const x = norm(q._answer); return Boolean(x && guess === x); }
   return false;
@@ -2666,7 +2687,9 @@ const srv = http.createServer((req, res) => {
   }
   // Film kareleri aynı alan adından servis edilir (TMDB görsel adresine erişemeyen ağlar için); yalnızca bilinen kareler.
   if (urlPath.startsWith('/film-img/')) {
-    filmGame.engine.fetchImage(decodeURIComponent(urlPath.slice(10))).then(img => {
+    let still;
+    try { still = decodeURIComponent(urlPath.slice(10)); } catch (e) { res.writeHead(404); return res.end(); }
+    filmGame.engine.fetchImage(still).then(img => {
       res.writeHead(200, { 'Content-Type': img.type, 'Content-Length': img.buf.length, 'Cache-Control': 'public, max-age=604800, immutable', 'X-Content-Type-Options': 'nosniff' });
       res.end(img.buf);
     }).catch(e => {
@@ -3238,7 +3261,7 @@ function setupSocket(s) {
       r.ww.nightActions.doctorSave = target.id;
       r.ans.set(p.id, { v: target.id, t: Date.now() });
     } else if (p.role === 'detective') {
-      if (target.id === p.id) return;
+      if (target.id === p.id || r.ans.has(p.id)) return; // gecede tek sorgu
       r.ww.nightActions.detectiveCheck = target.id;
       r.ans.set(p.id, { v: target.id, t: Date.now() });
     } else return;
@@ -3490,7 +3513,7 @@ function setupSocket(s) {
       ms = Math.min(ms, Date.now() - src.startedAt + 150); // tur başlangıcından uzun süre geçmiş gibi görünemez
       r.ans.set(k, { v: Math.round(ms), t: Date.now() });
     } else if (r.game === 'smallestunique') {
-      const num=Number(v); if(!Number.isInteger(num)||num<0||num>100) return;
+      const num=Number(v); if(!Number.isInteger(num)||num<1||num>100) return;
       r.ans.set(k,{v:num,t:Date.now()});
     } else if (r.game === 'closest' || r.game === 'priceguess' || r.game === 'celebrityage') {
       const num = Number(v);
