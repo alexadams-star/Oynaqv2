@@ -35,12 +35,12 @@ module.exports = {
     {t:'Hangisi yanlıştır?',o:['Su 0°C’de donar (standart basınçta).','Saf su deniz seviyesinde yaklaşık 100°C’de kaynar.','Ses boşlukta yayılır.','Buz suyun üzerinde yüzebilir.'],v:2,x:'Sesin yayılması için maddesel ortam gerekir.',c:'Bilim',d:'medium'}
   ],
   EMOJI: [
-    {t:'🧙‍♂️💍🌋',a:['Yüzüklerin Efendisi','The Lord of the Rings'],x:'Yüzük ve volkan yolculuğu.',c:'Film'},
-    {t:'🦁👑🌅',a:['Aslan Kral','The Lion King'],x:'Aslan yavrusunun krallık hikâyesi.',c:'Animasyon'},
-    {t:'🕷️🧑‍🎓🏙️',a:['Örümcek Adam','Spider-Man'],x:'Şehirde kahramanlık yapan genç.',c:'Süper Kahraman'},
-    {t:'🚢🧊❤️',a:['Titanik','Titanic'],x:'Buzdağıyla karşılaşan büyük gemi.',c:'Film'},
-    {t:'🧑‍🚀🌌🪐',a:['Interstellar','Yıldızlararası'],x:'Uzay yolculuğu ve uzak gezegenler.',c:'Bilim Kurgu'},
-    {t:'🧸🤠🚀',a:['Oyuncak Hikâyesi','Toy Story'],x:'Oyuncakların gizli yaşamı.',c:'Animasyon'}
+    {t:'🧙‍♂️💍🌋',a:['Yüzüklerin Efendisi','The Lord of the Rings'],x:'Yüzüklerin Efendisi',c:'Film'},
+    {t:'🦁👑🌅',a:['Aslan Kral','The Lion King'],x:'Aslan Kral',c:'Animasyon'},
+    {t:'🕷️🧑‍🎓🏙️',a:['Örümcek Adam','Spider-Man'],x:'Örümcek Adam',c:'Süper Kahraman'},
+    {t:'🚢🧊❤️',a:['Titanik','Titanic'],x:'Titanik',c:'Film'},
+    {t:'🧑‍🚀🌌🪐',a:['Interstellar','Yıldızlararası'],x:'Interstellar',c:'Bilim Kurgu'},
+    {t:'🧸🤠🚀',a:['Oyuncak Hikâyesi','Toy Story'],x:'Oyuncak Hikâyesi',c:'Animasyon'}
   ],
   WYR: [
     {d:'easy',c:'Mevsim',t:'Hangisini seçerdin?',o:['Bir yıl boyunca sadece yaz','Bir yıl boyunca sadece kış'],v:null,x:'Mevsim tercihi'},

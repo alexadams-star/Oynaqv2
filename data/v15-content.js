@@ -46,7 +46,7 @@ module.exports = {
     {d:'easy',c:'Günlük',t:'📱🔋⚡',a:['Telefonu şarj etmek','Şarj'],x:'Telefonu şarj etmek'},
     {d:'easy',c:'Hayvanlar',t:'🐝🍯🌼',a:['Arı','Bal arısı'],x:'Arı'},
     {d:'medium',c:'Meslek',t:'👨‍🚒🚒🔥',a:['İtfaiyeci'],x:'İtfaiyeci'},
-    {d:'medium',c:'Atasözü',t:'🍎🌳⬇️',a:['Armut dibine düşer'],x:'Armut dibine düşer'},
+    {d:'medium',c:'Atasözü',t:'🍐🌳⬇️',a:['Armut dibine düşer'],x:'Armut dibine düşer'},
     {d:'hard',c:'Atasözü',t:'🐓⏰🌅',a:['Erken kalkan yol alır'],x:'Erken kalkan yol alır'}
   ],
   WYR: [

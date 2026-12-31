@@ -35,7 +35,6 @@ const LIAR = [
 ];
 
 const EMOJI = [
- {d:'easy',c:'Şarkı',t:'🧑‍🚀🌌🚀🪐✨🎶',a:['Uzay','Uzayda'],x:'Uzay temalı şarkı bilmecesi'},
  {d:'medium',c:'Şarkı',t:'💔📞🌧️🕰️🥀🎤',a:['Ağla','Oğuzhan Koç Ağla'],x:'Ağla'},
  {d:'medium',c:'Şarkı',t:'🌙📆🌸💃🎵❤️',a:['Aylardan Mayıs'],x:'Aylardan Mayıs'},
  {d:'easy',c:'Şarkı',t:'💍👰🤵💔🎶🌹',a:['Yüzük','Oğuzhan Koç Yüzük'],x:'Yüzük'},
